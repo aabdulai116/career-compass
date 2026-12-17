@@ -12,6 +12,12 @@
  * YouTube channel URLs have no oEmbed record at all and go straight to a GET.
  * Everything else gets a HEAD, then a GET if the server dislikes HEAD.
  *
+ * A link is only called dead when a server actually said so. A timeout, a reset
+ * or a DNS failure is no answer at all, so it is reported separately as
+ * unreachable and does not fail the run - otherwise the check goes red for
+ * reasons that have nothing to do with the link, and a check that cries wolf
+ * is one people stop reading.
+ *
  * Nothing is edited or removed automatically: the script prints a table and exits
  * non-zero so a dead link is a decision I make, not a silent deletion.
  */
@@ -22,10 +28,19 @@ import { skillById } from "../src/data/skills";
 
 const TIMEOUT_MS = 20_000;
 const CONCURRENCY = 6;
+/** A transport failure is retried before it is believed. */
+const RETRIES = 2;
+const RETRY_PAUSE_MS = 1_500;
 /** Generic client name; no personal details go out with these requests. */
 const USER_AGENT = "career-compass-link-checker/1.0";
 
-type Verdict = "ok" | "warn" | "dead";
+/**
+ * ok        - the server answered and the page is there.
+ * warn      - the server answered, but it is gating automated requests.
+ * unreachable - no answer at all; says nothing about the page.
+ * dead      - the server answered, and the page is gone.
+ */
+type Verdict = "ok" | "warn" | "unreachable" | "dead";
 
 interface Check {
   url: string;
@@ -79,10 +94,56 @@ const fetchWithTimeout = async (
   }
 };
 
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Retries a request that never got a reply. One reset or slow handshake from a
+ * datacentre IP is not evidence about a URL, and these two failures were the
+ * whole reason the job went red on live career sites.
+ */
+const fetchWithRetry = async (
+  url: string,
+  init: RequestInit,
+): Promise<Response> => {
+  let last: unknown;
+  for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+    try {
+      return await fetchWithTimeout(url, init);
+    } catch (error) {
+      last = error;
+      if (attempt < RETRIES) await sleep(RETRY_PAUSE_MS * (attempt + 1));
+    }
+  }
+  throw last;
+};
+
+/** Node buries the useful part - the syscall code - in error.cause. */
+const describeError = (error: unknown): string => {
+  if (!(error instanceof Error)) return String(error);
+  if (error.name === "AbortError") return `no reply within ${TIMEOUT_MS / 1000}s`;
+  const cause: unknown = (error as { cause?: unknown }).cause;
+  const code =
+    typeof cause === "object" && cause !== null && "code" in cause
+      ? String((cause as { code: unknown }).code)
+      : "";
+  return code === "" ? error.message : `${error.message} (${code})`;
+};
+
+const unreachable = (
+  method: string,
+  error: unknown,
+): Omit<Check, "url" | "title" | "creator"> => ({
+  verdict: "unreachable",
+  method,
+  status: "no reply",
+  note: describeError(error),
+});
+
 const checkOEmbed = async (url: string): Promise<Omit<Check, "url" | "title" | "creator">> => {
   const endpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
   try {
-    const response = await fetchWithTimeout(endpoint, { method: "GET" });
+    const response = await fetchWithRetry(endpoint, { method: "GET" });
     if (response.ok) {
       const body: unknown = await response.json();
       const actualTitle =
@@ -98,12 +159,7 @@ const checkOEmbed = async (url: string): Promise<Omit<Check, "url" | "title" | "
     }
     return youTubePageFallback(url, response.status);
   } catch (error) {
-    return {
-      verdict: "dead",
-      method: "oembed",
-      status: "error",
-      note: error instanceof Error ? error.message : String(error),
-    };
+    return unreachable("oembed", error);
   }
 };
 
@@ -118,7 +174,7 @@ const youTubePageFallback = async (
 ): Promise<Omit<Check, "url" | "title" | "creator">> => {
   const method = `oembed+GET`;
   try {
-    const response = await fetchWithTimeout(url, { method: "GET" });
+    const response = await fetchWithRetry(url, { method: "GET" });
     if (!response.ok) {
       return {
         verdict: "dead",
@@ -171,44 +227,39 @@ const youTubePageFallback = async (
       note: `oEmbed ${oembedStatus} and the page gave no clear answer; open it yourself`,
     };
   } catch (error) {
-    return {
-      verdict: "dead",
-      method,
-      status: "error",
-      note: error instanceof Error ? error.message : String(error),
-    };
+    return unreachable(method, error);
   }
 };
 
 const checkPlain = async (url: string): Promise<Omit<Check, "url" | "title" | "creator">> => {
-  for (const method of ["HEAD", "GET"] as const) {
-    try {
-      const response = await fetchWithTimeout(url, { method });
-      if (response.ok) {
-        return { verdict: "ok", method, status: String(response.status), note: "" };
-      }
-      // Plenty of servers refuse HEAD; retry with GET before calling it dead.
-      if (method === "HEAD") continue;
-      return {
-        verdict: response.status === 403 || response.status === 429 ? "warn" : "dead",
-        method,
-        status: String(response.status),
-        note:
-          response.status === 403 || response.status === 429
-            ? "blocked automated requests; open it in a browser to confirm"
-            : response.statusText,
-      };
-    } catch (error) {
-      if (method === "HEAD") continue;
-      return {
-        verdict: "dead",
-        method,
-        status: "error",
-        note: error instanceof Error ? error.message : String(error),
-      };
+  // Plenty of servers refuse HEAD, so a HEAD that fails in any way is not a
+  // verdict; it only saves a GET when it succeeds.
+  try {
+    const head = await fetchWithTimeout(url, { method: "HEAD" });
+    if (head.ok) {
+      return { verdict: "ok", method: "HEAD", status: String(head.status), note: "" };
     }
+  } catch {
+    // Fall through to GET, which is the request that decides.
   }
-  return { verdict: "dead", method: "GET", status: "error", note: "unreachable" };
+
+  try {
+    const response = await fetchWithRetry(url, { method: "GET" });
+    if (response.ok) {
+      return { verdict: "ok", method: "GET", status: String(response.status), note: "" };
+    }
+    const gated = response.status === 403 || response.status === 429;
+    return {
+      verdict: gated ? "warn" : "dead",
+      method: "GET",
+      status: String(response.status),
+      note: gated
+        ? "blocked automated requests; open it in a browser to confirm"
+        : response.statusText,
+    };
+  } catch (error) {
+    return unreachable("GET", error);
+  }
 };
 
 const checkOne = async (link: {
@@ -240,7 +291,12 @@ const truncate = (value: string, width: number): string =>
 
 const printTable = (rows: Check[]): void => {
   const columns: [string, number, (c: Check) => string][] = [
-    ["", 2, (c) => (c.verdict === "ok" ? "ok" : c.verdict === "warn" ? "!!" : "XX")],
+    [
+      "",
+      2,
+      (c) =>
+        c.verdict === "ok" ? "ok" : c.verdict === "warn" ? "!!" : c.verdict === "unreachable" ? "??" : "XX",
+    ],
     ["STATUS", 6, (c) => c.status],
     ["VIA", 6, (c) => c.method],
     ["TITLE", 46, (c) => c.title],
@@ -276,21 +332,32 @@ const main = async (): Promise<void> => {
   );
 
   const results = await inBatches(links, CONCURRENCY, checkOne);
-  const order: Record<Verdict, number> = { dead: 0, warn: 1, ok: 2 };
+  const order: Record<Verdict, number> = { dead: 0, unreachable: 1, warn: 2, ok: 3 };
   results.sort((a, b) => order[a.verdict] - order[b.verdict] || a.title.localeCompare(b.title));
 
   printTable(results);
 
   const dead = results.filter((r) => r.verdict === "dead");
   const warn = results.filter((r) => r.verdict === "warn");
+  const noReply = results.filter((r) => r.verdict === "unreachable");
+  const ok = results.length - dead.length - warn.length - noReply.length;
 
   console.log(
-    `\n${results.length - dead.length - warn.length} ok, ${warn.length} needs a human, ${dead.length} dead`,
+    `\n${ok} ok, ${warn.length} needs a human, ${noReply.length} unreachable, ` +
+      `${dead.length} dead`,
   );
 
   if (warn.length > 0) {
-    console.log("\nNeeds a human (the site blocks automated requests):");
-    for (const r of warn) console.log(`  ${r.url}`);
+    console.log("\nNeeds a human (the site answered, but gates automated requests):");
+    for (const r of warn) console.log(`  ${r.url}  - ${r.note}`);
+  }
+
+  if (noReply.length > 0) {
+    console.log(
+      `\nUnreachable from here after ${RETRIES + 1} attempts. No server answered, so` +
+        "\nthis is not evidence the page is gone - check by hand if it persists:",
+    );
+    for (const r of noReply) console.log(`  ${r.url}  - ${r.note}`);
   }
 
   if (dead.length > 0) {

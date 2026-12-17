@@ -27,7 +27,7 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
 - [x] All 15 Quant skills, incl. Monte Carlo added beyond the original 14
 - [x] 9 career paths, incl. **Quant Trader / Researcher / Developer**
 - [x] Resource library seeded from the supplied links only — no invented URLs
-- [x] `scripts/check-links.ts` + `npm run check:links` — **42/42 links verified live**
+- [x] `scripts/check-links.ts` + `npm run check:links` — 62 links, **61 live and 1 unreachable** at the last run (17 Dec 2026)
 - [x] Tests: status computation, cycle detection, path maths, recommendation order
 
 ### Phase 2 — Atlas
@@ -174,6 +174,14 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       a wrong destination, not a visibly broken one. Destinations are now read
       with a depth counter, and `<...>` works for a URL with spaces or
       parentheses that do not balance.
+- [x] **The link checker stopped calling live sites dead.** A timeout or a
+      connection reset was reported as a dead link, so `careers.imc.com` and
+      `careers.sig.com` failed the job while both were plainly up - they just
+      refuse GitHub's runner IPs. A transport failure is not an answer, so it
+      is retried twice and then reported as *unreachable*, a verdict of its
+      own that does not fail the run; only a server that actually says the
+      page is gone counts as dead. The syscall code (`ECONNRESET` and friends)
+      is surfaced too, which is what made this diagnosable at all.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that
