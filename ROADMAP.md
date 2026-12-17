@@ -191,6 +191,15 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       and was simply never wired into the import and sync path; it is now, on
       the way in and on the way out, so a row written before the check cannot
       keep poisoning the page.
+- [x] **A day log stays on the day it was logged.** `day_log`'s primary key is
+      `(user_id, date)` and `loadProgress` keys the map by that column, but the
+      date was taken from the payload's own field and the write path keyed off
+      `entry.date` rather than the map key - the only collection here that did.
+      A date field disagreeing with its key moved the entry to the day the
+      field named, so an evening's hours came back on another date after a
+      sync. Both layers now treat the key as the identity, and a key that is
+      not a real calendar date is dropped, as a non-numeric course day already
+      was.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

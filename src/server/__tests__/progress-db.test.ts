@@ -289,6 +289,25 @@ describe("writing only what changed", () => {
     expect((await loadProgress(db, USER)).companies.stripe.cpt).toBe("ok");
   });
 
+  /**
+   * day_log's primary key is (user_id, date), and loadProgress keys the map by
+   * that column. So whatever ends up in the date field, not the map key, is
+   * where the entry comes back - and validation used to take the date field
+   * from the payload.
+   */
+  it("keeps a day log on the day it was keyed under", async () => {
+    const state = sample();
+    state.dayLogs["2026-11-04"] = {
+      date: "1999-01-01",
+      hours: 2.5,
+      resources: 3,
+    };
+    await saveProgress(db, USER, state);
+    const loaded = await loadProgress(db, USER);
+    expect(Object.keys(loaded.dayLogs)).toEqual(["2026-11-04"]);
+    expect(loaded.dayLogs["2026-11-04"].hours).toBe(2.5);
+  });
+
   it("does not rewrite an unstamped record on every sync", async () => {
     const state = sample();
     state.companies.stripe = { cpt: "ok", note: "no stamp", updatedAt: "" };

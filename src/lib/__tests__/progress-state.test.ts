@@ -89,6 +89,28 @@ describe("parseProgressState rejects what the schema cannot store", () => {
   });
 });
 
+  it("drops a day log whose key is not a real calendar date", () => {
+    // Every chart and the streak parse this key, so an entry keyed "abc" is
+    // invisible in the app and would only sit in the database unreachable.
+    const state = ok(
+      base({
+        dayLogs: {
+          abc: { hours: 9, resources: 1 },
+          "2026-13-45": { hours: 9, resources: 1 },
+          "2026-12-01": { hours: 2, resources: 1 },
+        },
+      }),
+    );
+    expect(Object.keys(state.dayLogs)).toEqual(["2026-12-01"]);
+  });
+
+  it("makes a day log's date field match the key it arrived under", () => {
+    const state = ok(
+      base({ dayLogs: { "2026-12-01": { date: "1999-01-01", hours: 2, resources: 1 } } }),
+    );
+    expect(state.dayLogs["2026-12-01"].date).toBe("2026-12-01");
+  });
+
 describe("parseProgressState bounds the payload", () => {
   it("refuses a collection far beyond any real use", () => {
     const skills: Record<string, unknown> = {};

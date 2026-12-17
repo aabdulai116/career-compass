@@ -506,9 +506,12 @@ export const saveProgress = async (
         keyColumn: schema.dayLogs.date,
         stampColumn: schema.dayLogs.updatedAt,
         userId,
+        // Keyed by the map key, like every other collection here. Taking the
+        // identity from entry.date instead let a date field that disagreed
+        // with its key move the whole entry to another day.
         wanted: new Map(
-          Object.values(state.dayLogs).map((entry) => [
-            entry.date,
+          Object.entries(state.dayLogs).map(([date, entry]) => [
+            date,
             {
               // A day log has no edit time, so its contents stand in for one:
               // a changed count produces a different stamp and gets written.
@@ -519,7 +522,7 @@ export const saveProgress = async (
               ),
               row: {
                 userId,
-                date: entry.date,
+                date,
                 hours: entry.hours,
                 resources: entry.resources,
                 updatedAt: new Date(

@@ -249,11 +249,28 @@ const opportunity = (raw: Record<string, unknown>): OpportunityProgress => ({
   updatedAt: text(raw.updatedAt),
 });
 
-const dayLog = (raw: Record<string, unknown>, key: string): DayLog => ({
-  date: text(raw.date) || key.slice(0, SHORT_TEXT),
-  hours: decimal(raw.hours, 24 * 366),
-  resources: whole(raw.resources, 100_000),
-});
+/**
+ * The map key is the day, and the date field has to agree with it.
+ *
+ * day_log's primary key is (user_id, date) and loadProgress keys the map by
+ * that column, so a date field taken from the payload could disagree with the
+ * key it arrived under - and the entry then came back on the day the field
+ * named, not the day it was logged. Hours moved to another date on the next
+ * sync, which is as close to losing them as makes no difference.
+ *
+ * A key that is not a real calendar date is dropped, exactly as a non-numeric
+ * course day is: every chart and streak parses the key, so such a row is
+ * invisible everywhere in the app and would only sit in the database
+ * unreachable.
+ */
+const dayLog = (raw: Record<string, unknown>, key: string): DayLog | null =>
+  isValidDayKey(key)
+    ? {
+        date: key,
+        hours: decimal(raw.hours, 24 * 366),
+        resources: whole(raw.resources, 100_000),
+      }
+    : null;
 
 /** An array, not a map, and every column is not-null, so partial rows go. */
 const customResource = (raw: unknown): CustomResource | null => {
