@@ -1,3 +1,4 @@
+import { isValidDayKey } from "@/lib/dates";
 import type {
   ApplicationProgress,
   ApplicationStage,
@@ -25,6 +26,18 @@ import type {
  */
 
 export const DEFAULT_RECRUITING_DATE = "2027-08-01";
+
+/**
+ * The recruiting date drives the countdown and the required pace, and both do
+ * date arithmetic on it. An unparseable one makes every derived number NaN,
+ * and NaN <= 0 is false, so the dashboard reported neither a countdown nor
+ * "overdue" - it printed NaN. Only a real calendar date gets through; anything
+ * else falls back to the default rather than poisoning the maths.
+ */
+export const safeRecruitingDate = (value: unknown): string =>
+  typeof value === "string" && isValidDayKey(value)
+    ? value
+    : DEFAULT_RECRUITING_DATE;
 /**
  * Deliberately still the old slug. The app was renamed to CareerCompass, but
  * this key is where every existing user's progress physically lives in their
@@ -325,10 +338,7 @@ export const parseProgressState = (
       customResources,
       dayLogs: dayLogs.value,
       settings: {
-        recruitingDate:
-          typeof settings.recruitingDate === "string"
-            ? settings.recruitingDate.slice(0, SHORT_TEXT)
-            : DEFAULT_RECRUITING_DATE,
+        recruitingDate: safeRecruitingDate(settings.recruitingDate),
         selectedPathId: nullableText(settings.selectedPathId),
         internshipsSeenAt: nullableText(settings.internshipsSeenAt),
         onboardedAt: nullableText(settings.onboardedAt),

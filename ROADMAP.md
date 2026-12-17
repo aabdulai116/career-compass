@@ -182,6 +182,15 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       own that does not fail the run; only a server that actually says the
       page is gone counts as dead. The syscall code (`ECONNRESET` and friends)
       is surfaced too, which is what made this diagnosable at all.
+- [x] **The recruiting date is checked before anything does arithmetic on it.**
+      Validation only asked whether it was a string, so `""`, `soon` or an ISO
+      timestamp went straight through to `countdownTo` and `requiredPace`.
+      Both date-subtract, so every derived figure became NaN, and since
+      `NaN <= 0` is false the dashboard did not even fall back to "overdue" -
+      it printed NaN. `isValidDayKey` already existed for the settings field
+      and was simply never wired into the import and sync path; it is now, on
+      the way in and on the way out, so a row written before the check cannot
+      keep poisoning the page.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

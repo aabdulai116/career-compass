@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { initialState, parseProgressState } from "@/lib/progress-state";
+import { countdownTo } from "@/lib/dashboard";
+import { DEFAULT_RECRUITING_DATE, initialState, parseProgressState } from "@/lib/progress-state";
 
 /**
  * These are not shape tests for their own sake. Every case below is a value
@@ -134,6 +135,30 @@ describe("parseProgressState still does what it always did", () => {
     expect(state.problems).toEqual({});
     expect(state.customResources).toEqual([]);
     expect(state.settings.recruitingDate).toBe(initialState.settings.recruitingDate);
+  });
+
+  it.each(["soon", "", "2027-13-45", "01/08/2027", "2027-08-01T00:00:00Z"])(
+    "falls back to the default when the recruiting date is %o",
+    (value) => {
+      const state = ok(base({ settings: { recruitingDate: value } }));
+      expect(state.settings.recruitingDate).toBe(DEFAULT_RECRUITING_DATE);
+    },
+  );
+
+  it("keeps a recruiting date that is a real calendar date", () => {
+    const state = ok(base({ settings: { recruitingDate: "2028-05-15" } }));
+    expect(state.settings.recruitingDate).toBe("2028-05-15");
+  });
+
+  it("leaves the countdown a real number, which is the point of the check", () => {
+    // countdownTo does date arithmetic, so an unparseable date made days,
+    // weeks and months all NaN - and because NaN <= 0 is false, the dashboard
+    // did not even fall back to "overdue". It printed NaN.
+    const state = ok(base({ settings: { recruitingDate: "soon" } }));
+    const countdown = countdownTo(state.settings.recruitingDate, new Date("2026-12-17T12:00:00"));
+    expect(Number.isNaN(countdown.days)).toBe(false);
+    expect(Number.isNaN(countdown.weeks)).toBe(false);
+    expect(countdown.days).toBeGreaterThan(0);
   });
 
   it("carries the settings stamp through, so settings can win a merge", () => {

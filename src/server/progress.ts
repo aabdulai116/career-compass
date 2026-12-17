@@ -6,7 +6,7 @@ import type {
   PgTable,
 } from "drizzle-orm/pg-core";
 import { schema } from "@/db";
-import { DEFAULT_RECRUITING_DATE, initialState } from "@/lib/progress-state";
+import { initialState, safeRecruitingDate } from "@/lib/progress-state";
 import type { ProgressState } from "@/lib/types";
 
 /**
@@ -69,7 +69,9 @@ export const loadProgress = async (
     customResources: [],
     dayLogs: {},
     settings: {
-      recruitingDate: settings[0]?.recruitingDate ?? DEFAULT_RECRUITING_DATE,
+      // Checked on the way out too: a row written before the check existed
+      // would otherwise keep NaN-ing the dashboard forever.
+      recruitingDate: safeRecruitingDate(settings[0]?.recruitingDate),
       selectedPathId: settings[0]?.selectedPathId ?? null,
       internshipsSeenAt: settings[0]?.internshipsSeenAt ?? null,
       onboardedAt: settings[0]?.onboardedAt ?? null,
