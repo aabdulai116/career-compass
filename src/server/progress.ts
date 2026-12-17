@@ -167,8 +167,22 @@ export const loadProgress = async (
   return state;
 };
 
-const stampOf = (value: string | undefined): Date =>
-  value === undefined ? new Date(0) : new Date(value);
+/**
+ * A record with no usable timestamp is the oldest thing there is - the same
+ * rule newer() applies, where a stamped record beats an unstamped one.
+ *
+ * It has to cope with more than undefined. CompanyVerdict, ApplicationProgress
+ * and OpportunityProgress declare updatedAt as a required string, so a missing
+ * one is validated down to "" rather than to undefined, and new Date("") is an
+ * Invalid Date. Handing that to a timestamp column raises RangeError inside
+ * the driver, which failed the entire sync over one unstamped record instead
+ * of the one record. Anything unparseable now falls back to the epoch.
+ */
+const stampOf = (value: string | undefined): Date => {
+  if (value === undefined || value === "") return new Date(0);
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? new Date(0) : parsed;
+};
 
 const sameInstant = (a: Date | string, b: Date): boolean =>
   (a instanceof Date ? a.getTime() : new Date(a).getTime()) === b.getTime();

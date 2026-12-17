@@ -159,6 +159,14 @@ Last updated: 25 November 2026 · 50 commits · 235 TS tests + 72 C++ checks · 
       `.env.example`. Identical to `require` on pg 8, but pg 9 redefines
       `require` to stop verifying the certificate. Production is unaffected
       either way, since it uses the Neon WebSocket driver rather than `pg`.
+- [x] **One unstamped record no longer fails the whole sync.** `CompanyVerdict`,
+      `ApplicationProgress` and `OpportunityProgress` declare `updatedAt` as a
+      required string, so validation coerced a missing one to `""`, and
+      `new Date("")` is an Invalid Date. Drizzle raised `RangeError: Invalid
+      time value` against the timestamp column, so a single record written by a
+      client that never stamped that collection took down the entire request
+      with an unhandled 500. An unparseable timestamp now falls back to the
+      epoch, which is the rule the merge already used for an absent one.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

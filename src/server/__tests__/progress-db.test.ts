@@ -275,6 +275,27 @@ describe("writing only what changed", () => {
     expect(report.written).toBe(1);
     expect((await loadProgress(db, USER)).dayLogs["2026-11-04"].hours).toBe(5);
   });
+
+  /**
+   * CompanyVerdict, ApplicationProgress and OpportunityProgress declare
+   * updatedAt as a required string, so validation coerces a missing one to ""
+   * rather than to undefined. "" is not a date, and a client that has never
+   * stamped those collections sends exactly that.
+   */
+  it("accepts a record whose timestamp is missing, sent as an empty string", async () => {
+    const state = sample();
+    state.companies.stripe = { cpt: "ok", note: "no stamp", updatedAt: "" };
+    await expect(saveProgress(db, USER, state)).resolves.toBeDefined();
+    expect((await loadProgress(db, USER)).companies.stripe.cpt).toBe("ok");
+  });
+
+  it("does not rewrite an unstamped record on every sync", async () => {
+    const state = sample();
+    state.companies.stripe = { cpt: "ok", note: "no stamp", updatedAt: "" };
+    await saveProgress(db, USER, state);
+    const second = await saveProgress(db, USER, state);
+    expect(second.written).toBe(0);
+  });
 });
 
 describe("a full sync, the way the endpoint does it", () => {
