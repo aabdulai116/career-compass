@@ -176,11 +176,18 @@ const youTubePageFallback = async (
   try {
     const response = await fetchWithRetry(url, { method: "GET" });
     if (!response.ok) {
+      // 429 is YouTube throttling this IP, and 403 is it refusing one. Both
+      // are statements about the caller, not the video, and checkPlain has
+      // always read them that way - this path simply never did, so a run that
+      // happened to get throttled reported perfectly good videos as gone.
+      const gated = response.status === 429 || response.status === 403;
       return {
-        verdict: "dead",
+        verdict: gated ? "warn" : "dead",
         method,
         status: String(response.status),
-        note: `oEmbed ${oembedStatus}, page ${response.status}: gone`,
+        note: gated
+          ? `page ${response.status}: YouTube is throttling this network, not the video`
+          : `oEmbed ${oembedStatus}, page ${response.status}: gone`,
       };
     }
     const body = await response.text();

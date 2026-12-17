@@ -181,7 +181,10 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       is retried twice and then reported as *unreachable*, a verdict of its
       own that does not fail the run; only a server that actually says the
       page is gone counts as dead. The syscall code (`ECONNRESET` and friends)
-      is surfaced too, which is what made this diagnosable at all.
+      is surfaced too, which is what made this diagnosable at all. The YouTube
+      path needed the same treatment separately: it called any non-OK page
+      response "gone", so a run that YouTube happened to throttle reported
+      three working videos as dead on a 429.
 - [x] **The recruiting date is checked before anything does arithmetic on it.**
       Validation only asked whether it was a string, so `""`, `soon` or an ISO
       timestamp went straight through to `countdownTo` and `requiredPace`.
