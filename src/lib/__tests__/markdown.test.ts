@@ -94,6 +94,47 @@ describe("parseInline", () => {
     ]);
   });
 
+  it("keeps balanced parentheses inside the URL", () => {
+    // The case that sent this wrong: the href used to stop at the first ")",
+    // so the link pointed at a page that does not exist and a stray ")" was
+    // left in the text beside it.
+    expect(
+      parseInline("[Quicksort](https://en.wikipedia.org/wiki/Quicksort_(algorithm))"),
+    ).toEqual([
+      {
+        type: "link",
+        href: "https://en.wikipedia.org/wiki/Quicksort_(algorithm)",
+        children: [text("Quicksort")],
+      },
+    ]);
+  });
+
+  it("keeps text on both sides of a link whose URL has parentheses", () => {
+    expect(parseInline("see [x](https://a.com/f_(g)) now")).toEqual([
+      text("see "),
+      { type: "link", href: "https://a.com/f_(g)", children: [text("x")] },
+      text(" now"),
+    ]);
+  });
+
+  it("handles parentheses nested more than one deep", () => {
+    expect(parseInline("[x](https://a.com/f(g(h)))")).toEqual([
+      { type: "link", href: "https://a.com/f(g(h))", children: [text("x")] },
+    ]);
+  });
+
+  it("takes an angle-bracketed URL, so spaces and odd parens still work", () => {
+    expect(parseInline("[x](<https://a.com/a b(c>)")).toEqual([
+      { type: "link", href: "https://a.com/a b(c", children: [text("x")] },
+    ]);
+  });
+
+  it("leaves an unclosed link as literal text", () => {
+    expect(parseInline("[x](https://a.com")).toEqual([
+      text("[x](https://a.com"),
+    ]);
+  });
+
   it("does not treat a lone asterisk as emphasis", () => {
     expect(parseInline("2 * 3 = 6")).toEqual([text("2 * 3 = 6")]);
   });

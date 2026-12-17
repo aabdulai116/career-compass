@@ -34,6 +34,47 @@ export const safeHref = (raw: string): string | null => {
   return null;
 };
 
+/**
+ * Reads a link destination starting at the character after the "(", and
+ * returns it with the index just past the closing ")".
+ *
+ * A destination may contain balanced parentheses, which no single character
+ * class can express. Wikipedia and MDN both disambiguate with them -
+ * https://en.wikipedia.org/wiki/Quicksort_(algorithm) - so this is the shape
+ * of URL these notes collect most, and truncating it produced a link that
+ * silently went to the wrong page.
+ *
+ * Angle brackets are the escape hatch, as in CommonMark, for a destination
+ * with spaces or parentheses that do not balance: <https://example.com/a(b>.
+ */
+const readDestination = (
+  source: string,
+  start: number,
+): { raw: string; end: number } | null => {
+  if (source[start] === "<") {
+    const close = source.indexOf(">", start + 1);
+    if (close === -1) return null;
+    const raw = source.slice(start + 1, close);
+    if (raw.includes("<") || raw.includes("\n")) return null;
+    if (source[close + 1] !== ")") return null;
+    return { raw, end: close + 2 };
+  }
+
+  let depth = 0;
+  for (let i = start; i < source.length; i += 1) {
+    const ch = source[i];
+    // A bare destination runs to the closing paren; whitespace ends the link.
+    if (/\s/.test(ch)) return null;
+    if (ch === "(") {
+      depth += 1;
+    } else if (ch === ")") {
+      if (depth === 0) return { raw: source.slice(start, i), end: i + 1 };
+      depth -= 1;
+    }
+  }
+  return null;
+};
+
 export const parseInline = (source: string): Inline[] => {
   const out: Inline[] = [];
   let buffer = "";
@@ -73,19 +114,24 @@ export const parseInline = (source: string): Inline[] => {
       continue;
     }
 
-    const link = /^\[([^\]]*)\]\(([^)\s]+)\)/.exec(rest);
-    if (link) {
-      const href = safeHref(link[2]);
-      if (href === null) {
-        // Keep it in the buffer so it merges with the text around it.
-        buffer += link[0];
-      } else {
-        flush();
-        const label = link[1] === "" ? href : link[1];
-        out.push({ type: "link", href, children: parseInline(label) });
+    const linkOpen = /^\[([^\]]*)\]\(/.exec(rest);
+    if (linkOpen) {
+      const dest = readDestination(rest, linkOpen[0].length);
+      // No closing paren means this was never a link; fall through and let the
+      // "[" be ordinary text.
+      if (dest !== null) {
+        const href = safeHref(dest.raw);
+        if (href === null) {
+          // Keep it in the buffer so it merges with the text around it.
+          buffer += rest.slice(0, dest.end);
+        } else {
+          flush();
+          const label = linkOpen[1] === "" ? href : linkOpen[1];
+          out.push({ type: "link", href, children: parseInline(label) });
+        }
+        i += dest.end;
+        continue;
       }
-      i += link[0].length;
-      continue;
     }
 
     buffer += source[i];

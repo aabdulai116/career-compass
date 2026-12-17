@@ -7,7 +7,7 @@ work it describes, so the checkbox and the code can never drift apart.
 **Status key:** `[x]` shipped · `[~]` partly done · `[ ]` not started ·
 `[!]` blocked or needs a decision · `[–]` declined, with the reason
 
-Last updated: 25 November 2026 · 50 commits · 235 TS tests + 72 C++ checks · branch `main`
+Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests + 72 C++ checks · branch `main`
 
 ---
 
@@ -104,7 +104,7 @@ Last updated: 25 November 2026 · 50 commits · 235 TS tests + 72 C++ checks · 
 - [x] First sign-in adopts whatever the browser already had
 - [x] Account deletion that cascades to every row
 - [x] Integration tests against Postgres in-process (PGlite), no services
-- [x] **GitHub Actions CI** — typecheck, lint, 463 TS tests, 46 Python tests,
+- [x] **GitHub Actions CI** — typecheck, lint, 547 TS tests, 46 Python tests,
       72 C++ assertions, build, and the link check on main
 - [x] CI badge in the README (two green runs)
 - [ ] Tombstones, so a deletion on one device is not undone by a stale one
@@ -167,6 +167,13 @@ Last updated: 25 November 2026 · 50 commits · 235 TS tests + 72 C++ checks · 
       client that never stamped that collection took down the entire request
       with an unhandled 500. An unparseable timestamp now falls back to the
       epoch, which is the rule the merge already used for an absent one.
+- [x] **A link whose URL contains brackets now survives the notes parser.**
+      The destination was read with `[^)\s]+`, which stops at the first `)`,
+      so `[Quicksort](https://en.wikipedia.org/wiki/Quicksort_(algorithm))`
+      became a link to `..._(algorithm` with a stray `)` printed beside it -
+      a wrong destination, not a visibly broken one. Destinations are now read
+      with a depth counter, and `<...>` works for a URL with spaces or
+      parentheses that do not balance.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that
