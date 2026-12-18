@@ -282,6 +282,28 @@ describe("reviewQueue", () => {
     expect(queue[0].interval).toBe(REVIEW_DAYS.shaky);
   });
 
+  it("comes due by the calendar day, not by the time of the solve", () => {
+    // Same calendar day, twenty-one hours apart. Counting 24-hour periods made
+    // the late one wait an extra night, so the queue filled up through the day
+    // instead of being there when you opened it.
+    const early: ProblemProgressMap = {
+      [problems[0].slug]: solved({ usedHint: true, solvedAt: "2026-01-01T01:00:00" }),
+    };
+    const late: ProblemProgressMap = {
+      [problems[0].slug]: solved({ usedHint: true, solvedAt: "2026-01-01T22:00:00" }),
+    };
+    const morningOfDaySeven = at("2026-01-08T09:00:00");
+    expect(reviewQueue(problems, early, morningOfDaySeven)).toHaveLength(1);
+    expect(reviewQueue(problems, late, morningOfDaySeven)).toHaveLength(1);
+  });
+
+  it("does not come due the day before it should", () => {
+    const progress: ProblemProgressMap = {
+      [problems[0].slug]: solved({ usedHint: true, solvedAt: "2026-01-01T01:00:00" }),
+    };
+    expect(reviewQueue(problems, progress, at("2026-01-07T23:00:00"))).toEqual([]);
+  });
+
   it("never surfaces something that is only attempted", () => {
     const progress: ProblemProgressMap = {
       [problems[0].slug]: attempted(),

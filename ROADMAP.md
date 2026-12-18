@@ -217,6 +217,13 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       Every problem solved". An attempted problem is now what comes next,
       which is also what `recommendedProblems` has always said: a half-solved
       problem is the cheapest win.
+- [x] **Spaced review arrives by the day, not by the clock.** The queue counted
+      whole 24-hour periods from the moment of the solve, while every other
+      date in the app is a calendar day. Two problems solved the same evening
+      came due at different times of the following week - one solved at 01:00
+      appeared on the morning of day seven, one solved at 22:00 not until that
+      night - so the list filled up through the day instead of being complete
+      when you opened it.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

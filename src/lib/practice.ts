@@ -215,6 +215,20 @@ export const reviewInterval = (entry: ProblemProgress): number => {
 
 const MS_PER_DAY = 86_400_000;
 
+/**
+ * Midnight local on the calendar day an instant falls on.
+ *
+ * The interval is quoted in days - "comes back in a week" - and the rest of
+ * this codebase means calendar days by that: dayKey, countdownTo and
+ * daysUntil all reduce to a date before subtracting. Counting whole 24-hour
+ * periods from the moment of the solve instead meant two problems solved on
+ * the same evening came due at different times of the following week: one
+ * solved at 01:00 appeared on the morning of day seven, one solved at 22:00
+ * not until that night. Reviews should arrive by the day, not by the clock.
+ */
+const startOfDay = (d: Date): number =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
 export interface ReviewItem {
   problem: Problem;
   /** Days past due; 0 means due today. */
@@ -242,7 +256,9 @@ export const reviewQueue = (
     if (Number.isNaN(solvedAt.getTime())) return;
 
     const interval = reviewInterval(entry);
-    const elapsed = Math.floor((now.getTime() - solvedAt.getTime()) / MS_PER_DAY);
+    const elapsed = Math.round(
+      (startOfDay(now) - startOfDay(solvedAt)) / MS_PER_DAY,
+    );
     if (elapsed < interval) return;
 
     items.push({
