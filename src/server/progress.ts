@@ -45,6 +45,7 @@ export const loadProgress = async (
     opportunities,
     resources,
     logs,
+    removed,
     settings,
   ] = await Promise.all([
       db.select().from(schema.skillProgress).where(eq(schema.skillProgress.userId, userId)),
@@ -55,6 +56,7 @@ export const loadProgress = async (
       db.select().from(schema.opportunityProgress).where(eq(schema.opportunityProgress.userId, userId)),
       db.select().from(schema.customResources).where(eq(schema.customResources.userId, userId)),
       db.select().from(schema.dayLogs).where(eq(schema.dayLogs.userId, userId)),
+      db.select().from(schema.deletions).where(eq(schema.deletions.userId, userId)),
       db.select().from(schema.userSettings).where(eq(schema.userSettings.userId, userId)),
     ]);
 
@@ -68,6 +70,7 @@ export const loadProgress = async (
     opportunities: {},
     customResources: [],
     dayLogs: {},
+    deletions: {},
     settings: {
       // Checked on the way out too: a row written before the check existed
       // would otherwise keep NaN-ing the dashboard forever.
@@ -157,6 +160,10 @@ export const loadProgress = async (
     url: row.url,
     addedAt: row.addedAt,
   }));
+
+  removed.forEach((row) => {
+    state.deletions[row.key] = row.deletedAt.toISOString();
+  });
 
   logs.forEach((row) => {
     state.dayLogs[row.date] = {
@@ -461,6 +468,26 @@ export const saveProgress = async (
               },
             },
           ]),
+        ),
+      },
+      report,
+    );
+
+    // A tombstone is its own timestamp, so the stamp and the row agree by
+    // construction and an unchanged one is never rewritten.
+    await syncTable(
+      t,
+      {
+        table: schema.deletions,
+        userColumn: schema.deletions.userId,
+        keyColumn: schema.deletions.key,
+        stampColumn: schema.deletions.deletedAt,
+        userId,
+        wanted: new Map(
+          Object.entries(state.deletions).map(([key, at]) => {
+            const deletedAt = stampOf(at);
+            return [key, { stamp: deletedAt, row: { userId, key, deletedAt } }];
+          }),
         ),
       },
       report,

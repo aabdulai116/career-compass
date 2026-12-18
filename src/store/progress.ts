@@ -549,6 +549,7 @@ export const useProgress = create<ProgressStore>()(
           opportunities,
           customResources,
           dayLogs,
+          deletions,
           settings,
         } = get();
         return {
@@ -561,6 +562,7 @@ export const useProgress = create<ProgressStore>()(
           opportunities,
           customResources,
           dayLogs,
+          deletions,
           settings,
         };
       },
@@ -586,6 +588,7 @@ export const useProgress = create<ProgressStore>()(
         opportunities,
         customResources,
         dayLogs,
+        deletions,
         settings,
       }) => ({
         version,
@@ -597,6 +600,7 @@ export const useProgress = create<ProgressStore>()(
         opportunities,
         customResources,
         dayLogs,
+        deletions,
         settings,
       }),
       onRehydrateStorage: () => (state) => state?.setHydrated(),

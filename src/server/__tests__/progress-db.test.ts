@@ -66,6 +66,10 @@ beforeEach(async () => {
     "application",
     "custom_resource",
     "day_log",
+    // opportunity_progress and deletion were missing here; nothing wrote to
+    // them from this fixture yet, so the gap had not bitten.
+    "opportunity_progress",
+    "deletion",
     "user_settings",
   ]) {
     await client.exec(`DELETE FROM "${table}"`);
@@ -129,6 +133,7 @@ const sample = (): ProgressState => ({
     },
   ],
   dayLogs: { "2026-11-04": { date: "2026-11-04", hours: 2.5, resources: 3 } },
+  deletions: {},
   settings: {
     recruitingDate: "2027-08-01",
     selectedPathId: "quant-trader",
@@ -378,5 +383,65 @@ describe("a full sync, the way the endpoint does it", () => {
     await saveProgress(db, USER, mergeProgress(once, once));
     const twice = await loadProgress(db, USER);
     expect(twice).toEqual(once);
+  });
+});
+
+describe("tombstones survive the database", () => {
+  const CLEARED_AT = "2026-11-10T00:00:00.000Z";
+
+  /** The same document with two-sum cleared, as the store would leave it. */
+  const afterClearing = (): ProgressState => ({
+    ...sample(),
+    problems: {},
+    deletions: { "problems:two-sum": CLEARED_AT },
+  });
+
+  it("stores a tombstone and reads it back", async () => {
+    await saveProgress(db, USER, afterClearing());
+    const loaded = await loadProgress(db, USER);
+    expect(loaded.problems).toEqual({});
+    expect(loaded.deletions).toEqual({ "problems:two-sum": CLEARED_AT });
+  });
+
+  it("removes the row a tombstone arrives for", async () => {
+    await saveProgress(db, USER, sample());
+    expect(Object.keys((await loadProgress(db, USER)).problems)).toEqual(["two-sum"]);
+    await saveProgress(db, USER, afterClearing());
+    expect((await loadProgress(db, USER)).problems).toEqual({});
+  });
+
+  it("does not resurrect the record when a stale device syncs", async () => {
+    // The laptop cleared it. The phone has an older copy that still has it.
+    await saveProgress(db, USER, afterClearing());
+    const stored = await loadProgress(db, USER);
+    const phone = sample(); // its two-sum is stamped 2026-11-04, before the clear
+
+    const merged = mergeProgress(phone, stored, new Date("2026-11-11T00:00:00.000Z"));
+    expect(merged.problems).toEqual({});
+
+    await saveProgress(db, USER, merged);
+    const after = await loadProgress(db, USER);
+    expect(after.problems).toEqual({});
+    expect(after.deletions).toEqual({ "problems:two-sum": CLEARED_AT });
+  });
+
+  it("writes nothing on a second sync of an unchanged tombstone", async () => {
+    const state = afterClearing();
+    await saveProgress(db, USER, state);
+    const second = await saveProgress(db, USER, state);
+    expect(second.written).toBe(0);
+  });
+
+  it("drops the tombstone once the record is genuinely back", async () => {
+    await saveProgress(db, USER, afterClearing());
+    const stored = await loadProgress(db, USER);
+    const phone = sample();
+    phone.problems["two-sum"].updatedAt = "2026-11-12T00:00:00.000Z";
+
+    const merged = mergeProgress(phone, stored, new Date("2026-11-13T00:00:00.000Z"));
+    await saveProgress(db, USER, merged);
+    const after = await loadProgress(db, USER);
+    expect(Object.keys(after.problems)).toEqual(["two-sum"]);
+    expect(after.deletions).toEqual({});
   });
 });

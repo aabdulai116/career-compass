@@ -58,6 +58,7 @@ export const initialState: ProgressState = {
   opportunities: {},
   customResources: [],
   dayLogs: {},
+  deletions: {},
   settings: {
     recruitingDate: DEFAULT_RECRUITING_DATE,
     selectedPathId: null,
@@ -92,6 +93,7 @@ const CAPS = {
   opportunities: 1_000,
   dayLogs: 5_000,
   customResources: 2_000,
+  deletions: 20_000,
 } as const;
 
 /** Notes, pasted solutions and exercise code are genuinely long. */
@@ -272,6 +274,52 @@ const dayLog = (raw: Record<string, unknown>, key: string): DayLog | null =>
       }
     : null;
 
+/**
+ * Tombstones, as "collection:id" -> ISO time.
+ *
+ * Only the six collections that carry a timestamp can be tombstoned; day logs
+ * are counters merged by taking the larger side, and custom resources are
+ * append-only, so neither has a deletion to record. An entry whose key names
+ * anything else, or whose value is not a usable time, is dropped rather than
+ * stored: it could only ever delete something by accident.
+ */
+const DELETABLE = new Set([
+  "skills",
+  "course",
+  "problems",
+  "companies",
+  "applications",
+  "opportunities",
+]);
+
+export const isDeletionKey = (key: string): boolean => {
+  const at = key.indexOf(":");
+  return at > 0 && at < key.length - 1 && DELETABLE.has(key.slice(0, at));
+};
+
+const deletions = (
+  value: unknown,
+): { ok: true; value: Record<string, string> } | { ok: false; error: string } => {
+  if (!isRecord(value)) return { ok: true, value: {} };
+  const keys = Object.keys(value);
+  if (keys.length > CAPS.deletions) {
+    return {
+      ok: false,
+      error: `Too many deletions: ${keys.length} (limit ${CAPS.deletions}).`,
+    };
+  }
+  const out: Record<string, string> = {};
+  for (const key of keys) {
+    if (!isDeletionKey(key)) continue;
+    const at = value[key];
+    if (typeof at !== "string") continue;
+    const when = new Date(at);
+    if (Number.isNaN(when.getTime())) continue;
+    out[key.slice(0, SHORT_TEXT)] = at.slice(0, SHORT_TEXT);
+  }
+  return { ok: true, value: out };
+};
+
 /** An array, not a map, and every column is not-null, so partial rows go. */
 const customResource = (raw: unknown): CustomResource | null => {
   if (!isRecord(raw)) return null;
@@ -328,6 +376,9 @@ export const parseProgressState = (
   if (!opportunities.ok) return opportunities;
   const dayLogs = collection(raw.dayLogs, CAPS.dayLogs, "day logs", dayLog);
   if (!dayLogs.ok) return dayLogs;
+  // Exports written before tombstones existed simply have none.
+  const removed = deletions(raw.deletions);
+  if (!removed.ok) return removed;
 
   const rawResources = Array.isArray(raw.customResources) ? raw.customResources : [];
   if (rawResources.length > CAPS.customResources) {
@@ -354,6 +405,7 @@ export const parseProgressState = (
       opportunities: opportunities.value,
       customResources,
       dayLogs: dayLogs.value,
+      deletions: removed.value,
       settings: {
         recruitingDate: safeRecruitingDate(settings.recruitingDate),
         selectedPathId: nullableText(settings.selectedPathId),

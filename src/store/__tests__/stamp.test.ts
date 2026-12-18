@@ -32,6 +32,46 @@ const NOW = "2026-11-25T12:00:00.000Z";
 type Rec = { updatedAt?: string } & Record<string, unknown>;
 const rec = (fields: Record<string, unknown>): Rec => fields as Rec;
 
+describe("stampChanged records deletions", () => {
+  it("tombstones a record that is gone from the map", () => {
+    const a = rec({ notes: "a" });
+    const previous = { skills: { one: a, two: rec({ notes: "b" }) } };
+    const next = { skills: { one: a } };
+    const result = stampChanged(previous, next, NOW) as unknown as {
+      deletions: Record<string, string>;
+    };
+    expect(result.deletions).toEqual({ "skills:two": NOW });
+  });
+
+  it("names the collection, so the same id in two maps does not collide", () => {
+    const previous = { problems: { "two-sum": rec({}) }, skills: { "two-sum": rec({}) } };
+    const next = { problems: {}, skills: { "two-sum": rec({}) } };
+    const result = stampChanged(previous, next, NOW) as unknown as {
+      deletions: Record<string, string>;
+    };
+    expect(Object.keys(result.deletions)).toEqual(["problems:two-sum"]);
+  });
+
+  it("releases the tombstone when the record is put back", () => {
+    const previous = {
+      skills: {},
+      deletions: { "skills:one": "2026-11-01T00:00:00.000Z" },
+    };
+    const next = { skills: { one: rec({ notes: "back" }) }, deletions: previous.deletions };
+    const result = stampChanged(previous, next, NOW) as unknown as {
+      deletions: Record<string, string>;
+    };
+    expect(result.deletions).toEqual({});
+  });
+
+  it("leaves deletions alone when nothing was removed", () => {
+    const a = rec({ notes: "a" });
+    const previous = { skills: { one: a } };
+    const next = { skills: { one: rec({ notes: "edited" }) } };
+    expect(stampChanged(previous, next, NOW)).not.toHaveProperty("deletions");
+  });
+});
+
 describe("stampChanged", () => {
   it("stamps only the record that changed", () => {
     const a = rec({ notes: "a" });

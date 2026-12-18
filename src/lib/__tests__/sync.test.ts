@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  DELETION_TTL_DAYS,
+  applyDeletions,
   isEmptyProgress,
+  mergeDeletions,
+  pruneDeletions,
   mergeCustomResources,
   mergeDayLogs,
   mergeProgress,
@@ -20,6 +24,7 @@ const base = (): ProgressState => ({
   opportunities: {},
   customResources: [],
   dayLogs: {},
+  deletions: {},
   settings: {
     recruitingDate: "2027-08-01",
     selectedPathId: null,
@@ -186,5 +191,110 @@ describe("isEmptyProgress and progressSize", () => {
     expect(size.companies).toBe(1);
     expect(size.applications).toBe(1);
     expect(size.total).toBe(2);
+  });
+});
+
+describe("tombstones", () => {
+  const at = (iso: string) => ({ updatedAt: iso });
+
+  it("keeps the later of two removals of the same record", () => {
+    expect(
+      mergeDeletions(
+        { "skills:a": "2026-11-01T00:00:00.000Z" },
+        { "skills:a": "2026-11-05T00:00:00.000Z", "skills:b": "2026-11-02T00:00:00.000Z" },
+      ),
+    ).toEqual({
+      "skills:a": "2026-11-05T00:00:00.000Z",
+      "skills:b": "2026-11-02T00:00:00.000Z",
+    });
+  });
+
+  it("drops a record the tombstone outranks", () => {
+    const result = applyDeletions(
+      "skills",
+      { a: at("2026-11-01T00:00:00.000Z"), b: at("2026-11-01T00:00:00.000Z") },
+      { "skills:a": "2026-11-02T00:00:00.000Z" },
+    );
+    expect(Object.keys(result.records)).toEqual(["b"]);
+    expect(result.revived).toEqual([]);
+  });
+
+  it("keeps a record edited after it was deleted, and releases the tombstone", () => {
+    const result = applyDeletions(
+      "skills",
+      { a: at("2026-11-03T00:00:00.000Z") },
+      { "skills:a": "2026-11-02T00:00:00.000Z" },
+    );
+    expect(Object.keys(result.records)).toEqual(["a"]);
+    expect(result.revived).toEqual(["skills:a"]);
+  });
+
+  it("treats an unstamped record as older than any deletion", () => {
+    const result = applyDeletions("skills", { a: {} }, { "skills:a": "2026-11-02T00:00:00.000Z" });
+    expect(result.records).toEqual({});
+  });
+
+  it("lets go of a tombstone past the time to live", () => {
+    const now = new Date("2026-12-18T00:00:00.000Z");
+    const fresh = new Date(now.getTime() - 10 * 86_400_000).toISOString();
+    const stale = new Date(now.getTime() - (DELETION_TTL_DAYS + 1) * 86_400_000).toISOString();
+    expect(
+      pruneDeletions({ "skills:fresh": fresh, "skills:stale": stale }, [], now),
+    ).toEqual({ "skills:fresh": fresh });
+  });
+
+  it("does not resurrect a record the other device still holds", () => {
+    // The scenario this whole thing exists for: cleared on a laptop, and a
+    // phone that has not synced since still has it.
+    const laptop: ProgressState = {
+      ...base(),
+      problems: {},
+      deletions: { "problems:two-sum": "2026-11-10T00:00:00.000Z" },
+    };
+    const phone: ProgressState = {
+      ...base(),
+      problems: {
+        "two-sum": { status: "solved", updatedAt: "2026-11-01T00:00:00.000Z" },
+      } as unknown as ProgressState["problems"],
+    };
+    const merged = mergeProgress(laptop, phone, new Date("2026-11-11T00:00:00.000Z"));
+    expect(merged.problems).toEqual({});
+    // The tombstone is kept, or the next device to sync would put it back.
+    expect(merged.deletions["problems:two-sum"]).toBe("2026-11-10T00:00:00.000Z");
+  });
+
+  it("does let the other device put it back if it did so afterwards", () => {
+    const laptop: ProgressState = {
+      ...base(),
+      problems: {},
+      deletions: { "problems:two-sum": "2026-11-10T00:00:00.000Z" },
+    };
+    const phone: ProgressState = {
+      ...base(),
+      problems: {
+        "two-sum": { status: "solved", updatedAt: "2026-11-12T00:00:00.000Z" },
+      } as unknown as ProgressState["problems"],
+    };
+    const merged = mergeProgress(laptop, phone, new Date("2026-11-13T00:00:00.000Z"));
+    expect(Object.keys(merged.problems)).toEqual(["two-sum"]);
+    expect(merged.deletions).toEqual({});
+  });
+
+  it("converges: merging the result again changes nothing", () => {
+    const laptop: ProgressState = {
+      ...base(),
+      problems: {},
+      deletions: { "problems:two-sum": "2026-11-10T00:00:00.000Z" },
+    };
+    const phone: ProgressState = {
+      ...base(),
+      problems: {
+        "two-sum": { status: "solved", updatedAt: "2026-11-01T00:00:00.000Z" },
+      } as unknown as ProgressState["problems"],
+    };
+    const now = new Date("2026-11-11T00:00:00.000Z");
+    const once = mergeProgress(laptop, phone, now);
+    expect(mergeProgress(once, phone, now)).toEqual(once);
+    expect(mergeProgress(phone, once, now)).toEqual(once);
   });
 });

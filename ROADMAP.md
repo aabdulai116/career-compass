@@ -107,7 +107,13 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
 - [x] **GitHub Actions CI** — typecheck, lint, 547 TS tests, 46 Python tests,
       72 C++ assertions, build, and the link check on main
 - [x] CI badge in the README (two green runs)
-- [ ] Tombstones, so a deletion on one device is not undone by a stale one
+- [x] **Tombstones, so a deletion on one device is not undone by a stale one.**
+      A deletion is a fact with a time, the same as an edit, and is merged the
+      same way: `"collection:id" -> when`, in its own table, kept ninety days.
+      Recorded in the stamping middleware, where a key present before an update
+      and absent after it is the only trace a delete leaves, so none of the six
+      reducers that remove things had to learn about it. A record edited after
+      it was deleted survives and releases the tombstone. See DECISIONS.md
 
 ### Phase 11 — course practice and priorities, shipped
 - [x] A priority on all 102 days — core, useful or skim — each with a line on

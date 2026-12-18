@@ -13,6 +13,12 @@ import type { StateCreator, StoreMutatorIdentifier } from "zustand";
  * is exactly "this record was touched" - no deep comparison required, and
  * nothing to keep in step as mutations are added.
  *
+ * The same pass records deletions. A key that was in the map before and is
+ * gone after is a removed record, and that is the only place it can be seen -
+ * the reducer that deleted it leaves nothing behind to notice. Putting it here
+ * means the six reducers that delete things did not have to learn about
+ * tombstones at all, for the same reason the timestamps live here.
+ *
  * Wholesale replacements must opt out with SKIP_STAMP. Adopting a synced or
  * imported document hands over entirely new objects, so every record would
  * look touched and be restamped - which would make the device that just
@@ -46,6 +52,12 @@ export const stampChanged = <T extends object>(
   const prev = previous as Record<string, unknown>;
   const now_ = next as Record<string, unknown>;
 
+  // "collection:id" keys for records this update deleted, and for ones it
+  // brought back, which release a tombstone they are newer than anyway.
+  const removed: string[] = [];
+  const restored: string[] = [];
+  const tombstones = prev.deletions as Record<string, string> | undefined;
+
   TRACKED.forEach((key) => {
     const before = prev[key] as RecordMap | undefined;
     const after = now_[key] as RecordMap | undefined;
@@ -55,10 +67,16 @@ export const stampChanged = <T extends object>(
     Object.keys(after).forEach((id) => {
       const entry = after[id];
       if (entry === undefined) return;
+      if (tombstones?.[`${key}:${id}`] !== undefined) restored.push(`${key}:${id}`);
       // Same object reference means this reducer did not touch it.
       if (before?.[id] === entry) return;
       changed ??= { ...after };
       changed[id] = { ...entry, updatedAt: now };
+    });
+
+    // Gone from the map: the one signal a delete leaves behind.
+    Object.keys(before ?? {}).forEach((id) => {
+      if (after[id] === undefined) removed.push(`${key}:${id}`);
     });
 
     if (changed !== null) {
@@ -66,6 +84,20 @@ export const stampChanged = <T extends object>(
       (result as Record<string, unknown>)[key] = changed;
     }
   });
+
+  // Deletions seen in this update, and records that came back.
+  if (removed.length > 0 || restored.length > 0) {
+    const before = (prev.deletions as Record<string, string> | undefined) ?? {};
+    const after: Record<string, string> = { ...before };
+    restored.forEach((key) => {
+      delete after[key];
+    });
+    removed.forEach((key) => {
+      after[key] = now;
+    });
+    result = result === next ? { ...next } : result;
+    (result as Record<string, unknown>).deletions = after;
+  }
 
   // Settings is one object rather than a map of records.
   const beforeSettings = prev.settings;

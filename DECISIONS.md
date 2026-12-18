@@ -894,3 +894,43 @@ server renders all eleven pages with no error text leaking into the HTML.
 locally in commits that the sandbox kept refusing to push. The fix was real;
 the push was the blocker. Worth recording because "it still looks broken on
 GitHub" and "it is still broken" are different problems with different causes.
+
+### Phase 19, tombstones
+
+**Deletions are recorded in the stamping middleware, not in the reducers.**
+Six reducers can remove a record, and a deletion leaves nothing behind for a
+later pass to notice. But the middleware already compares the map before and
+after every update to decide what to timestamp, and a key present before and
+absent after is exactly a removal. Recording it there meant none of the six
+reducers had to learn about tombstones, for the same reason the timestamps
+live there: eighteen mutations would be eighteen chances to forget one.
+
+**The key is `collection:id`, one text column, not two.** It is only ever
+compared whole. A single key also keeps tombstones out of the other tables'
+shape — the alternative, a `deleted_at` column on every table, means a deleted
+record is a row that still exists, and every read everywhere has to remember to
+filter it. A separate table keeps "gone" meaning gone.
+
+**Day logs and custom resources cannot be tombstoned.** A day log is a counter
+merged by taking the larger side and a custom resource list is append-only, so
+neither has a deletion that means anything. The validator refuses a tombstone
+whose key names either of them rather than storing one that could only ever
+delete something by accident.
+
+**Ninety days.** A tombstone has to outlive the longest gap between a device's
+syncs, because a device that never saw it still holds the record and will offer
+it back. Ninety days is far longer than a browser keeps this app's storage for
+an unvisited site, and short enough that the table does not grow forever. The
+trade-off is real and is stated in the code: a device offline for longer than
+that can still resurrect a record it never learned was deleted.
+
+**A record edited after it was deleted survives, and releases the tombstone.**
+That is someone deliberately putting it back, on this device or another, and
+the merge should not fight them. Ties go to the deletion — an edit and a delete
+in the same millisecond is not a real scenario, and keeping the delete is the
+safer way to be wrong about it.
+
+**`resetAll` does not emit tombstones.** It replaces the document through
+`SKIP_STAMP`, so a reset is still local-then-upload rather than a deletion per
+record. Making a reset propagate as thousands of tombstones is a different
+feature with a different risk, and it is not this one.

@@ -363,6 +363,15 @@ export interface ProgressState {
   customResources: CustomResource[];
   /** Keyed by YYYY-MM-DD. */
   dayLogs: Record<string, DayLog>;
+  /**
+   * Tombstones: "collection:id" -> the ISO time that record was deleted.
+   *
+   * Without these a merge can only ever take the union of two devices'
+   * records, so clearing a problem on a laptop is undone by the first phone
+   * that syncs an older copy. A deletion is a fact with a time, the same as an
+   * edit, and it wins against anything older.
+   */
+  deletions: Record<string, string>;
   settings: {
     /** ISO date, default 2027-08-01. */
     recruitingDate: string;

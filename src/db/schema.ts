@@ -221,6 +221,23 @@ export const dayLogs = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.date] })],
 );
 
+/**
+ * Tombstones, so a deletion survives a device that has not synced since.
+ *
+ * The key is "collection:id" rather than two columns because it is only ever
+ * compared whole, and one text primary key keeps this out of the other tables'
+ * shape - a deleted record leaves no row behind to flag, which is the point.
+ */
+export const deletions = pgTable(
+  "deletion",
+  {
+    userId: owner(),
+    key: text("key").notNull(),
+    deletedAt: timestamp("deleted_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
 export const userSettings = pgTable("user_settings", {
   userId: owner().primaryKey(),
   recruitingDate: text("recruiting_date").notNull(),
@@ -240,3 +257,4 @@ export type DbOpportunityProgress = typeof opportunityProgress.$inferSelect;
 export type DbCustomResource = typeof customResources.$inferSelect;
 export type DbDayLog = typeof dayLogs.$inferSelect;
 export type DbUserSettings = typeof userSettings.$inferSelect;
+export type DbDeletion = typeof deletions.$inferSelect;

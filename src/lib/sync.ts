@@ -13,11 +13,11 @@ import type { ProgressState } from "@/lib/types";
  * timestamp predates it, and loses to one that has a timestamp, because the
  * side that has been written to recently is the side that has been used.
  *
- * Known limitation, stated rather than hidden: there are no tombstones. Clear
- * a problem on a laptop and a phone that has not synced since will put it
- * back. Fixing that properly means recording deletions and keeping them long
- * enough for every device to see - worth doing if this ever has to be exact,
- * and not worth the complexity while it does not.
+ * Deletions are facts with times too. Merging records alone can only ever take
+ * the union of two devices, so clearing a problem on a laptop was undone by the
+ * first phone to sync an older copy. A tombstone records when a record was
+ * removed and is merged the same way, so the most recent thing that happened to
+ * a record wins whether that was an edit or a delete.
  */
 
 type Stamped = { updatedAt?: string };
@@ -47,6 +47,87 @@ export const mergeRecords = <T extends Stamped>(
  * larger of each side keeps the fuller record of a day that was worked on from
  * two places, and can never erase activity that happened.
  */
+/* ------------------------------------------------------------- deletions */
+
+/**
+ * How long a tombstone is kept.
+ *
+ * It has to outlive the longest gap between a device's syncs, because a device
+ * that has not seen the tombstone still holds the record and will offer it
+ * back. Ninety days is far longer than a browser keeps this app's storage
+ * unvisited, and short enough that the table does not grow forever. The
+ * trade-off is real and worth stating: a device that has been offline for more
+ * than ninety days can still resurrect a record it never learned was deleted.
+ */
+export const DELETION_TTL_DAYS = 90;
+
+const time = (iso: string | undefined): number => {
+  if (iso === undefined || iso === "") return 0;
+  const at = new Date(iso).getTime();
+  return Number.isNaN(at) ? 0 : at;
+};
+
+/** Both sides' tombstones; the later removal wins for a key in both. */
+export const mergeDeletions = (
+  local: Record<string, string>,
+  remote: Record<string, string>,
+): Record<string, string> => {
+  const merged: Record<string, string> = { ...remote };
+  Object.entries(local).forEach(([key, at]) => {
+    const other = merged[key];
+    if (other === undefined || time(at) > time(other)) merged[key] = at;
+  });
+  return merged;
+};
+
+/**
+ * Drop the records a tombstone outranks.
+ *
+ * A record that was edited after it was deleted is a record that was put back
+ * deliberately - on a second device, or on this one - so it stays and the
+ * tombstone goes with it. Ties go to the deletion: an edit and a delete
+ * recorded in the same millisecond is not a real scenario, and keeping the
+ * delete is the safer of the two for the person who pressed it.
+ */
+export const applyDeletions = <T extends Stamped>(
+  collection: string,
+  records: Record<string, T>,
+  deletions: Record<string, string>,
+): { records: Record<string, T>; revived: string[] } => {
+  const out: Record<string, T> = {};
+  const revived: string[] = [];
+  Object.entries(records).forEach(([id, value]) => {
+    const key = `${collection}:${id}`;
+    const removedAt = deletions[key];
+    if (removedAt === undefined) {
+      out[id] = value;
+      return;
+    }
+    if (time(value.updatedAt) > time(removedAt)) {
+      out[id] = value;
+      revived.push(key);
+    }
+  });
+  return { records: out, revived };
+};
+
+/** Tombstones past the TTL, and ones whose record came back, are let go. */
+export const pruneDeletions = (
+  deletions: Record<string, string>,
+  revived: string[],
+  now: Date = new Date(),
+): Record<string, string> => {
+  const cutoff = now.getTime() - DELETION_TTL_DAYS * 86_400_000;
+  const gone = new Set(revived);
+  const out: Record<string, string> = {};
+  Object.entries(deletions).forEach(([key, at]) => {
+    if (gone.has(key)) return;
+    if (time(at) < cutoff) return;
+    out[key] = at;
+  });
+  return out;
+};
+
 export const mergeDayLogs = (
   local: ProgressState["dayLogs"],
   remote: ProgressState["dayLogs"],
@@ -81,24 +162,49 @@ export const mergeCustomResources = (
 export const mergeProgress = (
   local: ProgressState,
   remote: ProgressState,
-): ProgressState => ({
-  version: 1,
-  skills: mergeRecords(local.skills, remote.skills),
-  course: mergeRecords(local.course, remote.course),
-  problems: mergeRecords(local.problems, remote.problems),
-  companies: mergeRecords(local.companies, remote.companies),
-  applications: mergeRecords(local.applications, remote.applications),
-  opportunities: mergeRecords(local.opportunities, remote.opportunities),
-  customResources: mergeCustomResources(
-    local.customResources,
-    remote.customResources,
-  ),
-  dayLogs: mergeDayLogs(local.dayLogs, remote.dayLogs),
-  settings: newer(
-    local.settings as ProgressState["settings"] & Stamped,
-    remote.settings as ProgressState["settings"] & Stamped,
-  ),
-});
+  now: Date = new Date(),
+): ProgressState => {
+  const removed = mergeDeletions(local.deletions, remote.deletions);
+  const revived: string[] = [];
+
+  // Merge the records first, then let the tombstones cut. Doing it the other
+  // way round would hide an edit that is newer than the deletion, which is
+  // exactly the case where the record should survive.
+  const cut = <T extends Stamped>(
+    collection: string,
+    merged: Record<string, T>,
+  ): Record<string, T> => {
+    const result = applyDeletions(collection, merged, removed);
+    revived.push(...result.revived);
+    return result.records;
+  };
+
+  return {
+    version: 1,
+    skills: cut("skills", mergeRecords(local.skills, remote.skills)),
+    course: cut("course", mergeRecords(local.course, remote.course)),
+    problems: cut("problems", mergeRecords(local.problems, remote.problems)),
+    companies: cut("companies", mergeRecords(local.companies, remote.companies)),
+    applications: cut(
+      "applications",
+      mergeRecords(local.applications, remote.applications),
+    ),
+    opportunities: cut(
+      "opportunities",
+      mergeRecords(local.opportunities, remote.opportunities),
+    ),
+    customResources: mergeCustomResources(
+      local.customResources,
+      remote.customResources,
+    ),
+    dayLogs: mergeDayLogs(local.dayLogs, remote.dayLogs),
+    deletions: pruneDeletions(removed, revived, now),
+    settings: newer(
+      local.settings as ProgressState["settings"] & Stamped,
+      remote.settings as ProgressState["settings"] & Stamped,
+    ),
+  };
+};
 
 /** True when a state holds nothing worth sending. */
 export const isEmptyProgress = (state: ProgressState): boolean =>
