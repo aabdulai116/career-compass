@@ -1,4 +1,5 @@
 import { opportunities } from "@/data/opportunities";
+import { isValidDayKey } from "@/lib/dates";
 import type {
   Opportunity,
   OpportunityKind,
@@ -35,13 +36,16 @@ export const KIND_BLURB: Record<OpportunityKind, string> = {
  * end-of-day deadline with a midnight "today" made everything a day out -
  * a deadline today reported one day left, which is exactly the error that
  * makes someone submit late.
+ *
+ * The date has to be real, not merely shaped like one. new Date(2026, 12, 45)
+ * does not fail - Date rolls out-of-range components over, landing on 14 Feb
+ * 2027 - so a NaN check never fired and "2026-13-45" reported a confident 58
+ * days left. isValidDayKey round-trips the date and catches the rollover.
  */
 export const daysUntil = (deadline: string, now: Date = new Date()): number | null => {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(deadline);
-  if (match === null) return null;
-  const [, year, month, day] = match;
-  const target = new Date(Number(year), Number(month) - 1, Number(day));
-  if (Number.isNaN(target.getTime())) return null;
+  if (!isValidDayKey(deadline)) return null;
+  const [year, month, day] = deadline.split("-").map(Number);
+  const target = new Date(year, month - 1, day);
   // The date typed into the field is a local one, so today is local too.
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);

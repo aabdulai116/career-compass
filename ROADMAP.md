@@ -203,6 +203,13 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       sync. Both layers now treat the key as the identity, and a key that is
       not a real calendar date is dropped, as a non-numeric course day already
       was.
+- [x] **An opportunity deadline has to be a real date.** The check was a shape
+      check, and `new Date(2026, 12, 45)` does not fail - Date rolls
+      out-of-range components over, so that one landed on 14 February 2027 and
+      the page reported a confident "58 days left". `2026-02-30` read as
+      "closed 291d ago". On a page whose only job is not missing a deadline,
+      a wrong countdown is worse than none. `isValidDayKey` round-trips the
+      date and catches the rollover.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

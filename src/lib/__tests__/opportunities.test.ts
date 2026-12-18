@@ -87,6 +87,21 @@ describe("daysUntil", () => {
     expect(daysUntil("soon", NOW)).toBeNull();
     expect(daysUntil("25/11/2026", NOW)).toBeNull();
   });
+
+  it.each(["2026-13-45", "2026-02-30", "2026-12-32", "2026-00-10", "2026-01-00"])(
+    "rejects %o, which is shaped like a date but is not one",
+    (value) => {
+      // Date rolls out-of-range components over instead of failing, so these
+      // used to produce a confident countdown to some other day entirely.
+      expect(daysUntil(value, NOW)).toBeNull();
+      expect(describeDeadline(value, NOW)).toBeNull();
+    },
+  );
+
+  it("still takes the last day of a real month", () => {
+    expect(daysUntil("2026-11-30", NOW)).toBe(5);
+    expect(daysUntil("2028-02-29", NOW)).not.toBeNull();
+  });
 });
 
 describe("describeDeadline", () => {
