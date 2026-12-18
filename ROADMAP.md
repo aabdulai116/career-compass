@@ -7,7 +7,7 @@ work it describes, so the checkbox and the code can never drift apart.
 **Status key:** `[x]` shipped · `[~]` partly done · `[ ]` not started ·
 `[!]` blocked or needs a decision · `[–]` declined, with the reason
 
-Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests + 72 C++ checks · branch `main`
+Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests + 72 C++ checks · branch `main`
 
 ---
 
@@ -104,7 +104,7 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
 - [x] First sign-in adopts whatever the browser already had
 - [x] Account deletion that cascades to every row
 - [x] Integration tests against Postgres in-process (PGlite), no services
-- [x] **GitHub Actions CI** — typecheck, lint, 547 TS tests, 46 Python tests,
+- [x] **GitHub Actions CI** — typecheck, lint, 593 TS tests, 46 Python tests,
       72 C++ assertions, build, and the link check on main
 - [x] CI badge in the README (two green runs)
 - [x] **Tombstones, so a deletion on one device is not undone by a stale one.**
