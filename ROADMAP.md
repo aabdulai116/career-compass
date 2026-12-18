@@ -238,6 +238,16 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       browser until some unrelated edit happened to carry it. The snapshot is
       now built from `DOCUMENT_KEYS`, one list of the document's fields, and a
       test asserts that list matches `initialState` so it cannot drift again.
+- [x] **An edit made during a sync is no longer dropped.** The push guarded
+      against overlapping round trips with a single in-flight flag and returned
+      early when it was set, so the push that a mid-sync edit scheduled found
+      the flag, returned, and was never rescheduled - the edit then waited for
+      some later edit to carry it. The coordination is now `coalesce()` in
+      `src/lib/coalesce.ts`: one run at a time, a request made during a run
+      earns exactly one more run, nothing to send ends it, and a failure stops
+      it rather than retrying in a tight loop. Seven tests, because the hook
+      itself cannot be tested without a React renderer this project does not
+      have. The debounce timer is also cleared on unmount now.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

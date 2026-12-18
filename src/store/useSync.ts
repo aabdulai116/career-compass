@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useProgress } from "@/store/progress";
 import { DOCUMENT_KEYS } from "@/lib/progress-state";
+import { coalesce } from "@/lib/coalesce";
 import { useHydrateProgress } from "@/store/useHydrateProgress";
 import type { ProgressState } from "@/lib/types";
 
@@ -57,14 +58,12 @@ export const useSync = (): SyncStatus => {
   // What was last agreed with the server. Adopting a response sets this, so
   // adopting it does not itself look like a change worth pushing back.
   const agreed = useRef<string | null>(null);
-  const inFlight = useRef(false);
   const timer = useRef<number | null>(null);
 
   const signedIn = status === "authenticated" && Boolean(session?.user);
 
-  const push = useCallback(async (): Promise<void> => {
-    if (!signedIn || inFlight.current) return;
-    inFlight.current = true;
+  /** One round trip. Returns false if it failed, so the caller can stop. */
+  const pushOnce = useCallback(async (): Promise<boolean> => {
     setPhase("syncing");
     setError(null);
 
@@ -94,13 +93,34 @@ export const useSync = (): SyncStatus => {
       agreed.current = snapshot(payload.state);
       setLastSyncedAt(payload.syncedAt);
       setPhase("synced");
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
       setPhase("error");
-    } finally {
-      inFlight.current = false;
+      return false;
     }
-  }, [signedIn, exportState, importState]);
+  }, [exportState, importState]);
+
+  // The coalesced runner is made once and kept, because the whole point of it
+  // is the state it holds between calls. What it calls has to stay current,
+  // so it goes through refs rather than being captured.
+  const latest = useRef({ pushOnce, exportState, signedIn });
+  useEffect(() => {
+    latest.current = { pushOnce, exportState, signedIn };
+  }, [pushOnce, exportState, signedIn]);
+
+  const runner = useRef<(() => Promise<void>) | null>(null);
+  runner.current ??= coalesce(
+    () => latest.current.pushOnce(),
+    // Only go again if there is still something the last response did not
+    // carry. Without this check an adopted merge could push itself back.
+    () => snapshot(latest.current.exportState()) !== agreed.current,
+  );
+
+  const push = useCallback(async (): Promise<void> => {
+    if (!latest.current.signedIn) return;
+    await runner.current?.();
+  }, []);
 
   // First sync after signing in: sends whatever this browser already has, so
   // work done before making an account is adopted rather than lost.
@@ -113,12 +133,19 @@ export const useSync = (): SyncStatus => {
   useEffect(() => {
     if (!signedIn || !hydrated) return;
 
-    return useProgress.subscribe((state) => {
+    const unsubscribe = useProgress.subscribe((state) => {
       const current = snapshot(state);
       if (agreed.current === null || current === agreed.current) return;
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => void push(), DEBOUNCE_MS);
     });
+
+    return () => {
+      unsubscribe();
+      // A timer left running would fire into a hook that is gone.
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = null;
+    };
   }, [signedIn, hydrated, push]);
 
   // Signing out forgets what was agreed, so signing back in - possibly as
