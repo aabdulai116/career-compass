@@ -106,7 +106,11 @@ export interface PracticeStats {
   cleanSolves: number;
   /** Solved but with no complexity written down - the gap before a revision. */
   missingComplexity: number;
-  /** The next unsolved problem in curriculum order, or null when done. */
+  /**
+   * The next problem that is not solved yet, in curriculum order, or null once
+   * every one of them is. An attempted problem counts: it is unfinished work,
+   * and recommendedProblems puts it first for the same reason.
+   */
   nextUp: Problem | null;
 }
 
@@ -141,7 +145,10 @@ export const practiceStats = (
     }).length,
     missingComplexity: solved.filter((p) => !hasComplexity(progress[p.slug]))
       .length,
-    nextUp: list.find((p) => progress[p.slug] === undefined) ?? null,
+    // Not solved, rather than not touched. Skipping anything with a record
+    // meant that attempting every problem and solving none reported nextUp as
+    // null, which the page renders as "Done - every problem solved".
+    nextUp: list.find((p) => !isSolved(progress, p.slug)) ?? null,
   };
 };
 

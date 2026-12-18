@@ -136,8 +136,11 @@ describe("practiceStats", () => {
     const stats = practiceStats(problems, progress);
     expect(stats.solved).toBe(1);
     expect(stats.attempted).toBe(1);
-    // An attempted problem is still work in hand, so it stays in the budget.
-    expect(stats.nextUp?.slug).toBe(problems[2].slug);
+    // An attempted problem is still work in hand, so it stays in the budget -
+    // and it is also what comes next, rather than being stepped over. This
+    // expectation used to be problems[2]; see the null case below for why
+    // skipping a record could not be right.
+    expect(stats.nextUp?.slug).toBe(problems[1].slug);
   });
 
   it("only counts a clean solve when there was no hint and one sitting", () => {
@@ -166,6 +169,19 @@ describe("practiceStats", () => {
     const blind = problems.find((p) => p.blind75) as Problem;
     const stats = practiceStats(problems, { [blind.slug]: solved() });
     expect(stats.blind75Solved).toBe(1);
+  });
+
+  it("still has a next problem when every one has been attempted and none solved", () => {
+    // nextUp used to look for a problem with no record at all, so touching
+    // every problem emptied it and the page said "Every problem solved" with
+    // nothing solved.
+    const all: ProblemProgressMap = {};
+    problems.forEach((p) => {
+      all[p.slug] = attempted();
+    });
+    const stats = practiceStats(problems, all);
+    expect(stats.solved).toBe(0);
+    expect(stats.nextUp?.slug).toBe(problems[0].slug);
   });
 
   it("reaches 100 percent and no next problem when everything is solved", () => {

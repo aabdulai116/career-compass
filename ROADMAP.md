@@ -210,6 +210,13 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       "closed 291d ago". On a page whose only job is not missing a deadline,
       a wrong countdown is worse than none. `isValidDayKey` round-trips the
       date and catches the rollover.
+- [x] **"Up next" on the practice page stops lying.** It looked for a problem
+      with no record at all rather than one that is not solved, so a problem
+      you had attempted was stepped over - and attempting every problem while
+      solving none emptied it entirely, which the page renders as "Done ·
+      Every problem solved". An attempted problem is now what comes next,
+      which is also what `recommendedProblems` has always said: a half-solved
+      problem is the cheapest win.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that
