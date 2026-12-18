@@ -48,6 +48,31 @@ export const safeRecruitingDate = (value: unknown): string =>
  */
 export const STORAGE_KEY = "amos-career-path:progress:v1";
 
+/**
+ * Every field of the synced document, in one list.
+ *
+ * Three places have to agree on what the document is: what persists to local
+ * storage, what exportState sends, and what useSync compares to decide that
+ * something changed. Each of those spelled the fields out separately, and
+ * opportunities was added to only two of them - so an edit to an opportunity
+ * produced a snapshot identical to the last agreed one and was never pushed.
+ * The list is here, and a test asserts it matches initialState, so a field
+ * added to ProgressState cannot be quietly left out of the comparison again.
+ */
+export const DOCUMENT_KEYS = [
+  "version",
+  "skills",
+  "course",
+  "problems",
+  "companies",
+  "applications",
+  "opportunities",
+  "customResources",
+  "dayLogs",
+  "deletions",
+  "settings",
+] as const satisfies readonly (keyof ProgressState)[];
+
 export const initialState: ProgressState = {
   version: 1,
   skills: {},

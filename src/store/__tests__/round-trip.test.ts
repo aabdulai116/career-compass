@@ -28,9 +28,11 @@ class MemoryStorage {
 
 globalThis.localStorage = new MemoryStorage() as unknown as Storage;
 
-const { DEFAULT_RECRUITING_DATE, useProgress } = await import(
+const { DEFAULT_RECRUITING_DATE, initialState, useProgress } = await import(
   "@/store/progress"
 );
+const { snapshot } = await import("@/store/useSync");
+type ProgressState = import("@/lib/types").ProgressState;
 
 describe("the progress store", () => {
   beforeEach(() => {
@@ -161,5 +163,34 @@ describe("the progress store", () => {
     const result = useProgress.getState().importState({ version: 42 });
     expect(result.ok).toBe(false);
     expect(useProgress.getState().skills).toBe(before);
+  });
+});
+
+describe("the change detector sees every field", () => {
+  it("notices an edit that only touches an opportunity", () => {
+    // It did not. opportunities was missing from snapshot's field list, so
+    // marking one applied produced an identical snapshot and never pushed.
+    const before = initialState;
+    const after: ProgressState = {
+      ...initialState,
+      opportunities: {
+        "mlh-fellowship": {
+          deadline: "2027-01-15",
+          interested: true,
+          applied: true,
+          notes: "",
+          updatedAt: "2026-12-18T00:00:00.000Z",
+        },
+      },
+    };
+    expect(snapshot(after)).not.toBe(snapshot(before));
+  });
+
+  it("notices a deletion with nothing else changed", () => {
+    const after: ProgressState = {
+      ...initialState,
+      deletions: { "problems:two-sum": "2026-12-18T00:00:00.000Z" },
+    };
+    expect(snapshot(after)).not.toBe(snapshot(initialState));
   });
 });

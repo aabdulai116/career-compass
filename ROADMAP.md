@@ -230,6 +230,14 @@ Last updated: 17 December 2026 · 68 commits · 547 TS tests + 46 Python tests +
       appeared on the morning of day seven, one solved at 22:00 not until that
       night - so the list filled up through the day instead of being complete
       when you opened it.
+- [x] **An opportunity edit now actually syncs.** useSync decides whether to
+      push by comparing a snapshot of the document, and the field list it built
+      that snapshot from never got `opportunities` when the opportunities page
+      was added. Marking one interested or applied produced a snapshot
+      identical to the last agreed one, so it was never pushed - it sat in this
+      browser until some unrelated edit happened to carry it. The snapshot is
+      now built from `DOCUMENT_KEYS`, one list of the document's fields, and a
+      test asserts that list matches `initialState` so it cannot drift again.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

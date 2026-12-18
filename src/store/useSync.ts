@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useProgress } from "@/store/progress";
+import { DOCUMENT_KEYS } from "@/lib/progress-state";
 import { useHydrateProgress } from "@/store/useHydrateProgress";
 import type { ProgressState } from "@/lib/types";
 
@@ -19,17 +20,18 @@ export interface SyncStatus {
 /** How long after the last edit to push. Long enough to batch a burst. */
 const DEBOUNCE_MS = 4000;
 
-const snapshot = (state: ProgressState): string =>
-  JSON.stringify([
-    state.skills,
-    state.course,
-    state.problems,
-    state.companies,
-    state.applications,
-    state.customResources,
-    state.dayLogs,
-    state.settings,
-  ]);
+/**
+ * "Has anything worth pushing changed?"
+ *
+ * Built from DOCUMENT_KEYS rather than a list written out here. The list
+ * written out here had every field but opportunities, which arrived later and
+ * was added to the store and the export but not to this comparison - so
+ * marking an opportunity applied looked like no change at all and never
+ * reached the server. Anything whose only edit was an opportunity sat in this
+ * browser until some other edit happened to push it.
+ */
+export const snapshot = (state: ProgressState): string =>
+  JSON.stringify(DOCUMENT_KEYS.map((key) => state[key]));
 
 /**
  * Keeps this browser and the account in step.

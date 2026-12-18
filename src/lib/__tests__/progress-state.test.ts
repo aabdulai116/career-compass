@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { countdownTo } from "@/lib/dashboard";
-import { DEFAULT_RECRUITING_DATE, initialState, parseProgressState } from "@/lib/progress-state";
+import {
+  DEFAULT_RECRUITING_DATE,
+  DOCUMENT_KEYS,
+  initialState,
+  parseProgressState,
+} from "@/lib/progress-state";
 
 /**
  * These are not shape tests for their own sake. Every case below is a value
@@ -199,5 +204,14 @@ describe("parseProgressState still does what it always did", () => {
       updatedAt: "2026-01-02T00:00:00.000Z",
     };
     expect(ok(base({ skills: { a: skill } })).skills.a).toEqual(skill);
+  });
+});
+
+describe("DOCUMENT_KEYS", () => {
+  it("names every field of the document, and no others", () => {
+    // The guard that keeps this from drifting again. A field added to
+    // ProgressState but not to this list is a field useSync does not watch,
+    // which is how an edit to it silently never gets pushed.
+    expect([...DOCUMENT_KEYS].sort()).toEqual(Object.keys(initialState).sort());
   });
 });
