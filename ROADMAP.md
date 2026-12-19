@@ -270,10 +270,24 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       of the order, the lab lists what you have resting, and each row cancels.
       Fills are reconciled from the trades rather than polled, because a trade
       names its maker and a depth level does not.
-- [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
-      policy needs a nonce on Next's inline scripts and a source entry for the
-      Pyodide CDN the practice runner loads from. A half-written one that
-      breaks the Python runner would be worse than none, so it is its own job.
+- [x] **A full Content-Security-Policy.** Every directive is set rather than
+      left to `default-src`: `wasm-unsafe-eval` for the two WebAssembly
+      modules, jsdelivr in `script-src` and `connect-src` for Pyodide,
+      `worker-src` for the Python runner, and `object-src`, `base-uri`,
+      `form-action` and `frame-src` locked down. Checked against a production
+      build — every page, the Python runner actually executing, and the engine
+      actually matching — not guessed at.
+      - Doing it found that the engine bridge built its import with
+        `new Function`, which is eval. `wasm-unsafe-eval` permits WebAssembly
+        and pointedly does not permit evaluating a string, so the order book
+        went dead the moment the policy was real. Now a plain `import()` with
+        `webpackIgnore` / `turbopackIgnore`.
+      - `script-src` still carries `'unsafe-inline'`, and that gap is real: a
+        nonce needs a request to stamp, and every page here is statically
+        prerendered. A nonce with `'strict-dynamic'` was tried first and
+        blocked every script on the page, because `strict-dynamic` ignores
+        `'self'` and Next had stamped no nonces to trust. Making all eleven
+        pages dynamic to buy a nonce is a worse trade than the gap.
 - [x] **Shared-state rate limiting.** Done — counted in Postgres (`rate_limit`,
       migration 0004), one atomic upsert so two instances cannot both read the
       same number and both decide they are under the limit. A fixed window, not

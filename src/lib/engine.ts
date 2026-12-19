@@ -111,12 +111,19 @@ const toOutcome = (result: EngineResult): OrderOutcome => ({
 let modulePromise: Promise<WasmModule> | null = null;
 
 const loadModule = async (): Promise<WasmModule> => {
-  // Hidden from the bundler on purpose - see the note at the top of the file.
-  const dynamicImport = new Function(
-    "url",
-    "return import(/* webpackIgnore: true */ url)",
-  ) as (url: string) => Promise<{ default: () => Promise<WasmModule> }>;
-  const loaded = await dynamicImport("/engine/order_book.js");
+  // Hidden from the bundler with its own ignore comments - see the note at
+  // the top of the file. This used to build the import with new Function(),
+  // which is eval: the moment the app got a real Content-Security-Policy the
+  // engine stopped loading entirely, because 'wasm-unsafe-eval' permits
+  // WebAssembly and pointedly does not permit evaluating a string. The magic
+  // comments keep webpack and Turbopack from following the import at build
+  // time without executing anything.
+  // Through a variable, so TypeScript does not try to resolve a path that
+  // only exists in public/ after `npm run build:engine` has run.
+  const url = "/engine/order_book.js";
+  const loaded = (await import(
+    /* webpackIgnore: true */ /* turbopackIgnore: true */ url
+  )) as { default: () => Promise<WasmModule> };
   return loaded.default();
 };
 
