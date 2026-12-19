@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb, schema } from "@/db";
-import { rateLimit } from "@/server/rate-limit";
+import { pruneRateLimits, rateLimitShared } from "@/server/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -20,10 +20,18 @@ export async function DELETE(): Promise<NextResponse> {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
+  const db = getDb();
+  if (db === null) {
+    return NextResponse.json(
+      { error: "No database is configured." },
+      { status: 503 },
+    );
+  }
+
   // Three a minute. Deleting an account is a thing you do once, so anything
   // above that is a stuck button or a script, and this is the one endpoint
   // where letting a retry loop through costs a cascade across every table.
-  const limit = rateLimit(`account-delete:${userId}`, {
+  const limit = await rateLimitShared(db, `account-delete:${userId}`, {
     limit: 3,
     windowMs: 60_000,
   });
@@ -34,13 +42,9 @@ export async function DELETE(): Promise<NextResponse> {
     );
   }
 
-  const db = getDb();
-  if (db === null) {
-    return NextResponse.json(
-      { error: "No database is configured." },
-      { status: 503 },
-    );
-  }
+  // Nothing here runs on a schedule, so the counters are swept from the one
+  // endpoint nobody hits often. An hour is far past any window in use.
+  await pruneRateLimits(db, 60 * 60_000);
 
   // The sync route has always caught this; this one never did. An unhandled
   // rejection here is a 500 with a stack trace on the one request where the

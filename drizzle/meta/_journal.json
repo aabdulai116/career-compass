@@ -29,6 +29,13 @@
       "when": 1797634481298,
       "tag": "0003_add_deletions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797708776656,
+      "tag": "0004_add_rate_limit",
+      "breakpoints": true
     }
   ]
 }

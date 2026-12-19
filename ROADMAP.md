@@ -274,9 +274,14 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that
       breaks the Python runner would be worse than none, so it is its own job.
-- [ ] **Shared-state rate limiting.** The limiter is in memory, so on
-      serverless it is per instance: a guard against a runaway client, not an
-      attacker. Upstash or a Postgres table the day this is worth attacking.
+- [x] **Shared-state rate limiting.** Done — counted in Postgres (`rate_limit`,
+      migration 0004), one atomic upsert so two instances cannot both read the
+      same number and both decide they are under the limit. A fixed window, not
+      the sliding one the in-memory limiter uses: it lets through up to twice
+      the limit across a boundary, which is still a limit, where a sliding
+      window in SQL means a row per request. Fails open, because a limiter that
+      fails closed turns a database outage into a total outage. The in-memory
+      one stays for when there is no database.
 
 
 ### Internships — Phase 12, shipped

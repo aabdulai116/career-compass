@@ -238,6 +238,20 @@ export const deletions = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
 
+/**
+ * Rate-limit counters, shared across serverless instances.
+ *
+ * Not keyed to a user row on purpose: a limiter has to be able to count
+ * requests that are not attached to an account, and a counter that cascades
+ * away with the account it was limiting is a counter that stops working at
+ * the moment it matters.
+ */
+export const rateLimits = pgTable("rate_limit", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { mode: "date" }).notNull(),
+  hits: integer("hits").notNull(),
+});
+
 export const userSettings = pgTable("user_settings", {
   userId: owner().primaryKey(),
   recruitingDate: text("recruiting_date").notNull(),
