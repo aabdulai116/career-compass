@@ -150,13 +150,16 @@ export function AccountPanel({ providers }: { providers: string[] }) {
             </p>
 
             {size !== null && (
-              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-5">
+              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
                 {[
                   ["Skills", size.skills],
                   ["Days", size.days],
                   ["Problems", size.problems],
                   ["Companies", size.companies],
                   ["Applications", size.applications],
+                  ["Opportunities", size.opportunities],
+                  ["Hours logged", size.hoursLogged],
+                  ["Resources", size.resources],
                 ].map(([label, value]) => (
                   <div key={String(label)}>
                     <dt className="text-[var(--muted)]">{label}</dt>

@@ -298,3 +298,55 @@ describe("tombstones", () => {
     expect(mergeProgress(phone, once, now)).toEqual(once);
   });
 });
+
+describe("the document summaries account for every collection", () => {
+  /** One entry in every collection the document has. */
+  const oneOfEverything = (): ProgressState => ({
+    ...base(),
+    skills: { probability: { updatedAt: "2026-12-01T00:00:00.000Z" } } as unknown as ProgressState["skills"],
+    course: { "1": { updatedAt: "2026-12-01T00:00:00.000Z" } } as unknown as ProgressState["course"],
+    problems: { "two-sum": { updatedAt: "2026-12-01T00:00:00.000Z" } } as unknown as ProgressState["problems"],
+    companies: { jane: { updatedAt: "2026-12-01T00:00:00.000Z" } } as unknown as ProgressState["companies"],
+    applications: { "listing-1": { updatedAt: "2026-12-01T00:00:00.000Z" } } as unknown as ProgressState["applications"],
+    opportunities: { "mlh-1": { updatedAt: "2026-12-01T00:00:00.000Z" } } as unknown as ProgressState["opportunities"],
+    dayLogs: { "2026-12-01": { date: "2026-12-01", hours: 2, resources: 1 } },
+    customResources: [{ id: "r1" }] as unknown as ProgressState["customResources"],
+  });
+
+  it("counts a record from every collection, not five of eight", () => {
+    // It counted five. Opportunities, day logs and custom resources each
+    // arrived later and were never added, so someone whose work was a month
+    // of logged hours was told this browser had nothing in it.
+    expect(progressSize(oneOfEverything()).total).toBe(8);
+  });
+
+  it("counts each collection on its own line too", () => {
+    const size = progressSize(oneOfEverything());
+    expect(size.opportunities).toBe(1);
+    expect(size.hoursLogged).toBe(1);
+    expect(size.resources).toBe(1);
+  });
+
+  it("does not count tombstones as things you have", () => {
+    const state: ProgressState = {
+      ...base(),
+      deletions: { "problems:two-sum": "2026-12-01T00:00:00.000Z" },
+    };
+    expect(progressSize(state).total).toBe(0);
+  });
+
+  it("does not call a document of tombstones empty", () => {
+    // Counting it as nothing is how a deletion gets dropped on the way out.
+    const state: ProgressState = {
+      ...base(),
+      deletions: { "problems:two-sum": "2026-12-01T00:00:00.000Z" },
+    };
+    expect(isEmptyProgress(state)).toBe(false);
+    expect(isEmptyProgress(base())).toBe(true);
+  });
+
+  it("is not empty when any one collection has something in it", () => {
+    const full = oneOfEverything();
+    expect(isEmptyProgress(full)).toBe(false);
+  });
+});

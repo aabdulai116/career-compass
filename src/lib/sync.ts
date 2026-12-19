@@ -215,7 +215,11 @@ export const isEmptyProgress = (state: ProgressState): boolean =>
   Object.keys(state.applications).length === 0 &&
   Object.keys(state.opportunities).length === 0 &&
   state.customResources.length === 0 &&
-  Object.keys(state.dayLogs).length === 0;
+  Object.keys(state.dayLogs).length === 0 &&
+  // A document whose only content is tombstones is not an empty one. It is a
+  // document that says things were deleted, and treating it as nothing is how
+  // a deletion gets quietly dropped on the way to the server.
+  Object.keys(state.deletions).length === 0;
 
 /** How much is in a state, for the "you are about to upload this" prompt. */
 export interface ProgressSize {
@@ -224,21 +228,54 @@ export interface ProgressSize {
   problems: number;
   companies: number;
   applications: number;
+  opportunities: number;
+  hoursLogged: number;
+  resources: number;
   total: number;
 }
 
+/**
+ * How much is in a state, for the "this browser already has N records" prompt
+ * on the account page.
+ *
+ * It counted five of the eight collections. Opportunities, day logs and
+ * custom resources were each added to the document later and never added
+ * here, so someone whose work is a month of logged hours and a dozen tracked
+ * deadlines was told, on the page where they are deciding whether to sign in,
+ * that this browser has nothing in it - the prompt is hidden entirely when
+ * the total is zero. Which is the opposite of true, and the opposite of
+ * reassuring.
+ *
+ * Tombstones are deliberately not counted. They are a record of what is gone
+ * rather than something you have, and "4 records" that are all deletions
+ * would be a strange thing to be reassured about.
+ */
 export const progressSize = (state: ProgressState): ProgressSize => {
   const skills = Object.keys(state.skills).length;
   const days = Object.keys(state.course).length;
   const problems = Object.keys(state.problems).length;
   const companies = Object.keys(state.companies).length;
   const applications = Object.keys(state.applications).length;
+  const opportunities = Object.keys(state.opportunities).length;
+  const hoursLogged = Object.keys(state.dayLogs).length;
+  const resources = state.customResources.length;
   return {
     skills,
     days,
     problems,
     companies,
     applications,
-    total: skills + days + problems + companies + applications,
+    opportunities,
+    hoursLogged,
+    resources,
+    total:
+      skills +
+      days +
+      problems +
+      companies +
+      applications +
+      opportunities +
+      hoursLogged +
+      resources,
   };
 };

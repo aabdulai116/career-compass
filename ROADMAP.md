@@ -270,6 +270,14 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       of the order, the lab lists what you have resting, and each row cancels.
       Fills are reconciled from the trades rather than polled, because a trade
       names its maker and a depth level does not.
+- [x] **The account page counts everything you have.** `progressSize` counted
+      five of the eight collections — opportunities, day logs and custom
+      resources each arrived later and were never added — and the prompt it
+      feeds is hidden entirely when the total is zero. So someone whose work
+      was a month of logged hours and a dozen tracked deadlines was told, on
+      the page where they decide whether to sign in, that this browser had
+      nothing in it. `isEmptyProgress` had the same gap for tombstones, where
+      calling a document of deletions "empty" is how a deletion gets dropped.
 - [x] **robots.txt and a sitemap.** The app already asked to be indexed —
       `robots: index, follow` and a full set of OpenGraph tags — and then left
       a crawler to find eleven pages by following links out of a
