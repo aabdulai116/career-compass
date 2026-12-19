@@ -270,6 +270,16 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       of the order, the lab lists what you have resting, and each row cancels.
       Fills are reconciled from the trades rather than polled, because a trade
       names its maker and a depth level does not.
+- [x] **robots.txt and a sitemap.** The app already asked to be indexed —
+      `robots: index, follow` and a full set of OpenGraph tags — and then left
+      a crawler to find eleven pages by following links out of a
+      client-rendered graph, with several reachable only from the nav. No
+      robots.txt at all meant a 404 and the default of indexing everything,
+      including `/account` and `/settings`, which are nothing but one person's
+      own data, and the API routes, where a crawler can only get a 401. The
+      host they both use now comes from one place, `lib/site.ts`, because a
+      sitemap that names the wrong host is worse than none — a search engine
+      believes it.
 - [x] **A full Content-Security-Policy.** Every directive is set rather than
       left to `default-src`: `wasm-unsafe-eval` for the two WebAssembly
       modules, jsdelivr in `script-src` and `connect-src` for Pyodide,

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { siteUrl } from "@/lib/site";
 import { Feedback } from "@/components/Feedback";
 import { FirstRun } from "@/components/FirstRun";
 import { Nav } from "@/components/Nav";
@@ -25,14 +26,9 @@ const geistMono = Geist_Mono({
  * you should not click, let alone sign in to.
  *
  * metadataBase is what turns the generated OG image into the absolute URL
- * that scrapers require. Vercel sets VERCEL_URL on every deployment; the
- * fallback keeps local development working.
+ * that scrapers require. siteUrl itself lives in lib/site.ts, because
+ * robots.txt and the sitemap have to agree with it.
  */
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3100");
 
 const description =
   "A skill map, a 100 Days of Code tracker, the NeetCode 150 with Python in the browser, and an internship board filtered for students working on CPT. Free, and works without an account.";
