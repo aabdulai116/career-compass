@@ -77,12 +77,36 @@ export interface Snapshot {
   restingOrders: number;
 }
 
+/**
+ * What came of an order.
+ *
+ * The engine has always reported the id of the order that rested, and the
+ * bridge dropped it on the floor: limit() returned the trades and nothing
+ * else. cancel() was exposed all the same, so the app had a way to cancel an
+ * order and no way to learn which order to name - the C++ supported it, the
+ * bindings exposed it, and the feature was unreachable from the UI.
+ */
+export interface OrderOutcome {
+  trades: EngineTrade[];
+  /** Quantity left sitting on the book. 0 when the order filled completely. */
+  resting: number;
+  /** The resting order's id, or null when nothing rested. */
+  restingId: number | null;
+}
+
 const drain = <T>(vector: WasmVector<T>): T[] => {
   const out: T[] = [];
   for (let i = 0; i < vector.size(); i += 1) out.push(vector.get(i));
   vector.delete();
   return out;
 };
+
+/** 0 is the engine's "nothing rested"; null says that out loud. */
+const toOutcome = (result: EngineResult): OrderOutcome => ({
+  trades: drain(result.trades),
+  resting: result.resting,
+  restingId: result.restingId === 0 ? null : result.restingId,
+});
 
 let modulePromise: Promise<WasmModule> | null = null;
 
@@ -136,14 +160,14 @@ export class MatchingEngine {
     return new MatchingEngine(new wasm.Engine());
   }
 
-  limit(side: number, price: number, quantity: number): EngineTrade[] {
-    const result = this.engine.limit(side, price, quantity);
-    return drain(result.trades);
+  limit(side: number, price: number, quantity: number): OrderOutcome {
+    return toOutcome(this.engine.limit(side, price, quantity));
   }
 
-  market(side: number, quantity: number): EngineTrade[] {
-    const result = this.engine.market(side, quantity);
-    return drain(result.trades);
+  market(side: number, quantity: number): OrderOutcome {
+    // A market order never rests - it fills or it is dropped - so restingId
+    // is always null here. Same shape as limit() so callers need not care.
+    return toOutcome(this.engine.market(side, quantity));
   }
 
   cancel(id: number): boolean {
@@ -173,6 +197,48 @@ export class MatchingEngine {
     this.engine.delete();
   }
 }
+
+/* --------------------------------------------------- your resting orders */
+
+/** An order of yours that is sitting on the book, waiting. */
+export interface RestingOrder {
+  id: number;
+  /** BUY or SELL. */
+  side: number;
+  /** In integer ticks, as the engine works in. */
+  price: number;
+  quantity: number;
+}
+
+/**
+ * Take filled quantity off your resting orders, and drop the ones now empty.
+ *
+ * The engine does not announce that one of your orders was hit, and polling
+ * the snapshot cannot tell you either - a level is an aggregate and says
+ * nothing about whose order is in it. But a trade names its maker, so a fill
+ * against an order of yours is visible in the result of whatever caused it.
+ * One order can be hit by several trades at once, hence the sum.
+ */
+export const settleRestingOrders = (
+  orders: RestingOrder[],
+  trades: EngineTrade[],
+): RestingOrder[] => {
+  if (trades.length === 0) return orders;
+
+  const filled = new Map<number, number>();
+  for (const trade of trades) {
+    filled.set(trade.maker, (filled.get(trade.maker) ?? 0) + trade.quantity);
+  }
+
+  return orders
+    .map((order) => {
+      const taken = filled.get(order.id);
+      return taken === undefined
+        ? order
+        : { ...order, quantity: order.quantity - taken };
+    })
+    .filter((order) => order.quantity > 0);
+};
 
 /* ------------------------------------------------------- display helpers */
 

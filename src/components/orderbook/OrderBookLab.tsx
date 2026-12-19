@@ -11,7 +11,9 @@ import {
   formatTicks,
   imbalance,
   peakLevelQuantity,
+  settleRestingOrders,
   type EngineTrade,
+  type RestingOrder,
   type Snapshot,
 } from "@/lib/engine";
 
@@ -37,6 +39,19 @@ export function OrderBookLab() {
   const [error, setError] = useState("");
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
   const [tape, setTape] = useState<EngineTrade[]>([]);
+
+  /**
+   * The orders you placed that are still sitting on the book.
+   *
+   * The engine has always been able to cancel a resting order, and the bridge
+   * always dropped the id it hands back, so there was no way to name one. With
+   * the id kept, this is the list you can cancel from.
+   *
+   * It is reconciled against the trades of every later order rather than
+   * polled: a trade names its maker, so a fill against one of yours is visible
+   * in the result that caused it.
+   */
+  const [myOrders, setMyOrders] = useState<RestingOrder[]>([]);
 
   const [side, setSide] = useState<number>(BUY);
   const [price, setPrice] = useState("100.00");
@@ -82,7 +97,23 @@ export function OrderBookLab() {
     const ticks = Math.round(Number(price) * 100);
     const size = Math.round(Number(quantity));
     if (!Number.isFinite(ticks) || !Number.isFinite(size) || size <= 0) return;
-    refresh(engine.limit(side, ticks, size));
+
+    const outcome = engine.limit(side, ticks, size);
+    setMyOrders((current) => {
+      const left = settleRestingOrders(current, outcome.trades);
+      return outcome.restingId === null
+        ? left
+        : [
+            ...left,
+            {
+              id: outcome.restingId,
+              side,
+              price: ticks,
+              quantity: outcome.resting,
+            },
+          ];
+    });
+    refresh(outcome.trades);
   };
 
   const sendMarket = (marketSide: number): void => {
@@ -90,7 +121,18 @@ export function OrderBookLab() {
     if (!engine) return;
     const size = Math.round(Number(quantity));
     if (!Number.isFinite(size) || size <= 0) return;
-    refresh(engine.market(marketSide, size));
+    const outcome = engine.market(marketSide, size);
+    setMyOrders((current) => settleRestingOrders(current, outcome.trades));
+    refresh(outcome.trades);
+  };
+
+  /** What cancel() was always for. False means it had already been filled. */
+  const cancelOrder = (id: number): void => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    engine.cancel(id);
+    setMyOrders((current) => current.filter((order) => order.id !== id));
+    refresh([]);
   };
 
   /**
@@ -106,7 +148,8 @@ export function OrderBookLab() {
     for (const order of demo.setup) {
       engine.limit(order.side === "buy" ? BUY : SELL, order.price, order.quantity);
     }
-    const trades = engine.limit(
+
+    const { trades } = engine.limit(
       demo.action.side === "buy" ? BUY : SELL,
       demo.action.price,
       demo.action.quantity,
@@ -115,6 +158,8 @@ export function OrderBookLab() {
     const after = engine.snapshot(DEPTH);
     setSnapshot(after);
     if (trades.length > 0) setTape([...trades].reverse().slice(0, 12));
+    // A demo lays out its own book, so any order of yours it replaced is gone.
+    setMyOrders([]);
     return { trades, restingAfter: after.restingOrders };
   }, []);
 
@@ -124,6 +169,7 @@ export function OrderBookLab() {
     if (!engine) return;
     engine.clear();
     setTape([]);
+    setMyOrders([]);
     for (let i = 1; i <= 8; i += 1) {
       const size = Math.floor(Math.random() * 40) + 5;
       engine.limit(BUY, 10000 - i * 5, size);
@@ -135,6 +181,7 @@ export function OrderBookLab() {
   const reset = (): void => {
     engineRef.current?.clear();
     setTape([]);
+    setMyOrders([]);
     refresh([]);
   };
 
@@ -353,6 +400,50 @@ export function OrderBookLab() {
                   </button>
                 </div>
               </form>
+
+              <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+                <h2 className="text-sm font-semibold">Your resting orders</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  A limit order that does not fill joins the book and waits.
+                  Cancelling is the other half of the job — a quote you cannot
+                  pull is a quote you are stuck with.
+                </p>
+                {myOrders.length === 0 ? (
+                  <p className="mt-3 font-mono text-xs text-[var(--muted)]">
+                    Nothing resting. A limit order that crosses the spread
+                    fills instead of resting.
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-1">
+                    {myOrders.map((order) => (
+                      <li
+                        key={order.id}
+                        className="flex items-center justify-between gap-3 font-mono text-xs"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span style={{ color: order.side === BUY ? BID : ASK }}>
+                            {order.side === BUY ? "BID" : "ASK"}
+                          </span>
+                          <span>{formatTicks(order.price)}</span>
+                          <span className="text-[var(--muted)]">
+                            × {order.quantity}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => cancelOrder(order.id)}
+                          aria-label={`Cancel the ${
+                            order.side === BUY ? "bid" : "ask"
+                          } for ${order.quantity} at ${formatTicks(order.price)}`}
+                          className="rounded border border-[var(--border)] px-2 py-0.5 text-[var(--muted)] hover:text-[var(--foreground)]"
+                        >
+                          Cancel
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
               <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
                 <div className="flex items-baseline justify-between">

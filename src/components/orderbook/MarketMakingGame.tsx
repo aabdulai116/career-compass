@@ -82,11 +82,11 @@ export function MarketMakingGame() {
     const flow = generateFlow(game.value, quote, game.rngState, game.config);
     const fills: Fill[] = [];
     for (const order of flow.orders) {
-      const trades = engine.market(
+      const outcome = engine.market(
         order.side === "buy" ? BUY : SELL,
         order.quantity,
       );
-      for (const trade of trades) {
+      for (const trade of outcome.trades) {
         // The counterparty bought, so the market maker sold, and vice versa.
         fills.push({
           side: order.side === "buy" ? "sell" : "buy",

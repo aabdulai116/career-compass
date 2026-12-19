@@ -262,6 +262,14 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       not work because nothing was ever retried. A failure is now forgotten.
       `engine.ts` was also the last lib module with no tests at all; it has ten
       now, covering the retry and the display helpers.
+- [x] **You can cancel a resting order.** The C++ engine has always supported
+      it and the bindings have always exposed `cancel(id)` — but the TypeScript
+      bridge threw away the `restingId` the engine hands back, so the app had a
+      way to cancel an order and no way to learn which order to name. The
+      feature was unreachable, not missing. `limit()` now returns what became
+      of the order, the lab lists what you have resting, and each row cancels.
+      Fills are reconciled from the trades rather than polled, because a trade
+      names its maker and a depth level does not.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

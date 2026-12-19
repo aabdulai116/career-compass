@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  BUY,
+  SELL,
   formatTicks,
   imbalance,
   loadEngineModule,
   peakLevelQuantity,
   resetEngineModule,
+  settleRestingOrders,
+  type RestingOrder,
 } from "@/lib/engine";
 
 /** The wasm module itself needs a browser; its shape is all a test needs. */
@@ -103,5 +107,58 @@ describe("formatTicks", () => {
 
   it("keeps the sign on a negative price change", () => {
     expect(formatTicks(-250)).toBe("-2.50");
+  });
+});
+
+describe("settleRestingOrders", () => {
+  const bid = (id: number, quantity: number): RestingOrder => ({
+    id,
+    side: BUY,
+    price: 10000,
+    quantity,
+  });
+  const trade = (maker: number, quantity: number) => ({
+    taker: 99,
+    maker,
+    price: 10000,
+    quantity,
+  });
+
+  it("leaves the list alone when nothing traded", () => {
+    const orders = [bid(1, 10)];
+    expect(settleRestingOrders(orders, [])).toBe(orders);
+  });
+
+  it("takes the filled quantity off a partly hit order", () => {
+    expect(settleRestingOrders([bid(1, 10)], [trade(1, 4)])).toEqual([
+      { id: 1, side: BUY, price: 10000, quantity: 6 },
+    ]);
+  });
+
+  it("drops an order that filled completely", () => {
+    expect(settleRestingOrders([bid(1, 10)], [trade(1, 10)])).toEqual([]);
+  });
+
+  it("sums several trades against the same order", () => {
+    // One incoming market order can sweep a level in more than one trade.
+    expect(
+      settleRestingOrders([bid(1, 10)], [trade(1, 4), trade(1, 6)]),
+    ).toEqual([]);
+  });
+
+  it("only touches the orders that were actually hit", () => {
+    expect(
+      settleRestingOrders([bid(1, 10), bid(2, 5)], [trade(2, 5)]),
+    ).toEqual([{ id: 1, side: BUY, price: 10000, quantity: 10 }]);
+  });
+
+  it("ignores a trade whose maker is someone else's order", () => {
+    const orders = [bid(1, 10)];
+    expect(settleRestingOrders(orders, [trade(42, 3)])).toEqual(orders);
+  });
+
+  it("keeps both sides apart", () => {
+    const ask: RestingOrder = { id: 2, side: SELL, price: 10100, quantity: 7 };
+    expect(settleRestingOrders([bid(1, 4), ask], [trade(1, 4)])).toEqual([ask]);
   });
 });
