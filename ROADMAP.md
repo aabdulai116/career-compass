@@ -270,6 +270,16 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       of the order, the lab lists what you have resting, and each row cancels.
       Fills are reconciled from the trades rather than polled, because a trade
       names its maker and a depth level does not.
+- [x] **One list of the document's collections, so the drift stops.** Three
+      bugs this week had the same cause: a collection was added to the document
+      and not to one of the places that enumerate it. Writing the list out by
+      hand is what failed, so nothing writes it out by hand any more —
+      `COLLECTIONS` in `progress-state.ts` carries the key and the label, and
+      `progressSize`, `isEmptyProgress` and the account page's own breakdown
+      all walk it. A test asserts `COLLECTIONS` plus the three
+      non-collections is exactly `DOCUMENT_KEYS`, so a new field has to be
+      classified before it compiles clean, and once classified it is counted
+      everywhere without anyone remembering to.
 - [x] **The account page counts everything you have.** `progressSize` counted
       five of the eight collections — opportunities, day logs and custom
       resources each arrived later and were never added — and the prompt it

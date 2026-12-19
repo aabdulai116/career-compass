@@ -149,21 +149,15 @@ export function AccountPanel({ providers }: { providers: string[] }) {
               Changes are pushed a few seconds after you stop typing.
             </p>
 
+            {/* One row per collection, from the same list progressSize
+                counts. The labels used to be written out here as well, which
+                made this a third place to forget to add something to. */}
             {size !== null && (
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-4">
-                {[
-                  ["Skills", size.skills],
-                  ["Days", size.days],
-                  ["Problems", size.problems],
-                  ["Companies", size.companies],
-                  ["Applications", size.applications],
-                  ["Opportunities", size.opportunities],
-                  ["Hours logged", size.hoursLogged],
-                  ["Resources", size.resources],
-                ].map(([label, value]) => (
-                  <div key={String(label)}>
+                {size.counts.map(({ key, label, count }) => (
+                  <div key={key}>
                     <dt className="text-[var(--muted)]">{label}</dt>
-                    <dd className="font-mono tabular-nums">{value}</dd>
+                    <dd className="font-mono tabular-nums">{count}</dd>
                   </div>
                 ))}
               </dl>

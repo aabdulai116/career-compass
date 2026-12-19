@@ -1,4 +1,9 @@
 import type { ProgressState } from "@/lib/types";
+import {
+  COLLECTIONS,
+  countIn,
+  type CollectionKey,
+} from "@/lib/progress-state";
 
 /**
  * Merging one person's progress across devices.
@@ -208,14 +213,7 @@ export const mergeProgress = (
 
 /** True when a state holds nothing worth sending. */
 export const isEmptyProgress = (state: ProgressState): boolean =>
-  Object.keys(state.skills).length === 0 &&
-  Object.keys(state.course).length === 0 &&
-  Object.keys(state.problems).length === 0 &&
-  Object.keys(state.companies).length === 0 &&
-  Object.keys(state.applications).length === 0 &&
-  Object.keys(state.opportunities).length === 0 &&
-  state.customResources.length === 0 &&
-  Object.keys(state.dayLogs).length === 0 &&
+  COLLECTIONS.every(({ key }) => countIn(state, key) === 0) &&
   // A document whose only content is tombstones is not an empty one. It is a
   // document that says things were deleted, and treating it as nothing is how
   // a deletion gets quietly dropped on the way to the server.
@@ -223,14 +221,8 @@ export const isEmptyProgress = (state: ProgressState): boolean =>
 
 /** How much is in a state, for the "you are about to upload this" prompt. */
 export interface ProgressSize {
-  skills: number;
-  days: number;
-  problems: number;
-  companies: number;
-  applications: number;
-  opportunities: number;
-  hoursLogged: number;
-  resources: number;
+  /** One entry per collection, in the order COLLECTIONS lists them. */
+  counts: { key: CollectionKey; label: string; count: number }[];
   total: number;
 }
 
@@ -251,31 +243,13 @@ export interface ProgressSize {
  * would be a strange thing to be reassured about.
  */
 export const progressSize = (state: ProgressState): ProgressSize => {
-  const skills = Object.keys(state.skills).length;
-  const days = Object.keys(state.course).length;
-  const problems = Object.keys(state.problems).length;
-  const companies = Object.keys(state.companies).length;
-  const applications = Object.keys(state.applications).length;
-  const opportunities = Object.keys(state.opportunities).length;
-  const hoursLogged = Object.keys(state.dayLogs).length;
-  const resources = state.customResources.length;
+  const counts = COLLECTIONS.map(({ key, label }) => ({
+    key,
+    label,
+    count: countIn(state, key),
+  }));
   return {
-    skills,
-    days,
-    problems,
-    companies,
-    applications,
-    opportunities,
-    hoursLogged,
-    resources,
-    total:
-      skills +
-      days +
-      problems +
-      companies +
-      applications +
-      opportunities +
-      hoursLogged +
-      resources,
+    counts,
+    total: counts.reduce((sum, entry) => sum + entry.count, 0),
   };
 };

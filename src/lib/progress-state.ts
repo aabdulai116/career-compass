@@ -59,6 +59,51 @@ export const STORAGE_KEY = "amos-career-path:progress:v1";
  * The list is here, and a test asserts it matches initialState, so a field
  * added to ProgressState cannot be quietly left out of the comparison again.
  */
+/**
+ * The collections of records, as opposed to the three fields that are not
+ * collections: version, settings and deletions.
+ *
+ * This exists because the same mistake has now been made three times, in
+ * three different places, with the same cause each time: a collection was
+ * added to the document and not to something that enumerates it. The sync
+ * snapshot missed opportunities, so an opportunity edit was never pushed.
+ * progressSize missed opportunities, day logs and custom resources, so the
+ * account page said a month of logged hours was nothing. The snapshot missed
+ * deletions the day they were added.
+ *
+ * Writing the list out by hand is what failed, so nothing writes it out by
+ * hand any more. Anything that needs "every collection" walks this, the label
+ * included - the account page used to carry its own copy of those too. Adding
+ * a field to ProgressState fails the DOCUMENT_KEYS test until it is either
+ * listed here or classified as one of the three that are not collections, and
+ * once it is here it is counted everywhere without anyone remembering to.
+ */
+export const COLLECTIONS = [
+  { key: "skills", label: "Skills" },
+  { key: "course", label: "Days" },
+  { key: "problems", label: "Problems" },
+  { key: "companies", label: "Companies" },
+  { key: "applications", label: "Applications" },
+  { key: "opportunities", label: "Opportunities" },
+  { key: "dayLogs", label: "Hours logged" },
+  { key: "customResources", label: "Resources" },
+] as const satisfies readonly { key: keyof ProgressState; label: string }[];
+
+export type CollectionKey = (typeof COLLECTIONS)[number]["key"];
+
+/** The document's fields that hold no records. */
+export const NON_COLLECTION_KEYS = [
+  "version",
+  "deletions",
+  "settings",
+] as const satisfies readonly (keyof ProgressState)[];
+
+/** How many records a collection holds, whether it is a map or an array. */
+export const countIn = (state: ProgressState, key: CollectionKey): number => {
+  const value = state[key];
+  return Array.isArray(value) ? value.length : Object.keys(value).length;
+};
+
 export const DOCUMENT_KEYS = [
   "version",
   "skills",

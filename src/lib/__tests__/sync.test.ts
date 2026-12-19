@@ -13,6 +13,18 @@ import {
   progressSize,
 } from "@/lib/sync";
 import type { ProgressState } from "@/lib/types";
+import {
+  COLLECTIONS,
+  DOCUMENT_KEYS,
+  NON_COLLECTION_KEYS,
+  type CollectionKey,
+} from "@/lib/progress-state";
+
+/** progressSize reports a list now, so the tests read one entry out of it. */
+const countOf = (
+  size: ReturnType<typeof progressSize>,
+  key: CollectionKey,
+): number => size.counts.find((entry) => entry.key === key)?.count ?? -1;
 
 const base = (): ProgressState => ({
   version: 1,
@@ -188,8 +200,8 @@ describe("isEmptyProgress and progressSize", () => {
     state.companies.stripe = { cpt: "ok", note: "", updatedAt: "x" };
     state.applications.j1 = { stage: "applied", notes: "", updatedAt: "x" };
     const size = progressSize(state);
-    expect(size.companies).toBe(1);
-    expect(size.applications).toBe(1);
+    expect(countOf(size, "companies")).toBe(1);
+    expect(countOf(size, "applications")).toBe(1);
     expect(size.total).toBe(2);
   });
 });
@@ -322,9 +334,9 @@ describe("the document summaries account for every collection", () => {
 
   it("counts each collection on its own line too", () => {
     const size = progressSize(oneOfEverything());
-    expect(size.opportunities).toBe(1);
-    expect(size.hoursLogged).toBe(1);
-    expect(size.resources).toBe(1);
+    expect(countOf(size, "opportunities")).toBe(1);
+    expect(countOf(size, "dayLogs")).toBe(1);
+    expect(countOf(size, "customResources")).toBe(1);
   });
 
   it("does not count tombstones as things you have", () => {
@@ -348,5 +360,32 @@ describe("the document summaries account for every collection", () => {
   it("is not empty when any one collection has something in it", () => {
     const full = oneOfEverything();
     expect(isEmptyProgress(full)).toBe(false);
+  });
+});
+
+describe("the collection manifest", () => {
+  it("plus the three non-collections is the whole document", () => {
+    // This is the guard. A field added to ProgressState has to be classified
+    // as a collection or as one of the three that are not, and either way it
+    // is then counted, compared and persisted without anyone remembering to.
+    const classified = [
+      ...COLLECTIONS.map((c) => c.key as string),
+      ...(NON_COLLECTION_KEYS as readonly string[]),
+    ].sort();
+    expect(classified).toEqual([...DOCUMENT_KEYS].sort());
+  });
+
+  it("classifies each field once and only once", () => {
+    const classified = [
+      ...COLLECTIONS.map((c) => c.key as string),
+      ...(NON_COLLECTION_KEYS as readonly string[]),
+    ];
+    expect(new Set(classified).size).toBe(classified.length);
+  });
+
+  it("gives every collection a label for the account page", () => {
+    for (const collection of COLLECTIONS) {
+      expect(collection.label.trim()).not.toBe("");
+    }
   });
 });
