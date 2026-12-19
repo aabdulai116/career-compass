@@ -255,6 +255,13 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       did nothing when it was false: the spinner stopped, the page looked
       unchanged, and the reasonable reading was that the account was gone. It
       now reports what happened and says plainly that nothing was deleted.
+- [x] **One failed wasm fetch no longer breaks the order book until reload.**
+      The module promise was cached with `??=` whatever became of it, so a
+      rejection was remembered forever: every later attempt awaited the same
+      rejected promise and failed instantly with a stale error. Retrying could
+      not work because nothing was ever retried. A failure is now forgotten.
+      `engine.ts` was also the last lib module with no tests at all; it has ten
+      now, covering the retry and the display helpers.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

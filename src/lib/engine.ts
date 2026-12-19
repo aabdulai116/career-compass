@@ -96,13 +96,43 @@ const loadModule = async (): Promise<WasmModule> => {
   return loaded.default();
 };
 
+/**
+ * The module is fetched once and shared, because it is a megabyte of wasm and
+ * every panel on the page wants the same copy.
+ *
+ * A rejection must not be what gets shared. `modulePromise ??= loadModule()`
+ * cached the promise whatever became of it, so one failed fetch - a dropped
+ * connection on a campus wifi, a cold CDN, a reload mid-flight - was
+ * remembered forever: every later attempt awaited the same rejected promise
+ * and failed instantly with a stale error, and the order book lab stayed
+ * broken until the page was reloaded. Retrying could not work, because
+ * nothing was ever retried.
+ *
+ * A failure is now forgotten, so the next caller genuinely tries again. The
+ * loader is a parameter only so a test can drive that; the app never passes
+ * one.
+ */
+export const loadEngineModule = (
+  load: () => Promise<WasmModule> = loadModule,
+): Promise<WasmModule> => {
+  modulePromise ??= load().catch((error: unknown) => {
+    modulePromise = null;
+    throw error;
+  });
+  return modulePromise;
+};
+
+/** Test seam; nothing in the app calls this. */
+export const resetEngineModule = (): void => {
+  modulePromise = null;
+};
+
 /** The order book, with the wasm details kept on this side of the wall. */
 export class MatchingEngine {
   private constructor(private readonly engine: WasmEngine) {}
 
   static async create(): Promise<MatchingEngine> {
-    modulePromise ??= loadModule();
-    const wasm = await modulePromise;
+    const wasm = await loadEngineModule();
     return new MatchingEngine(new wasm.Engine());
   }
 
