@@ -30,15 +30,37 @@ export function AccountPanel({ providers }: { providers: string[] }) {
   const { phase, lastSyncedAt, error, syncNow } = useSync();
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const signedIn = status === "authenticated" && Boolean(session?.user);
   const size = ready ? progressSize(exportState()) : null;
 
+  /**
+   * A failed delete used to say nothing at all. The request came back 500 or
+   * 429, response.ok was false, the spinner stopped, and the panel looked
+   * exactly as it had before - so the reasonable reading was that the account
+   * had gone, on the one request where being wrong about that matters.
+   */
   const onDelete = async (): Promise<void> => {
     setDeleting(true);
+    setDeleteError(null);
     try {
       const response = await fetch("/api/account", { method: "DELETE" });
-      if (response.ok) await signOut({ callbackUrl: "/" });
+      if (response.ok) {
+        await signOut({ callbackUrl: "/" });
+        return;
+      }
+      const body: unknown = await response.json().catch(() => null);
+      setDeleteError(
+        body !== null && typeof body === "object" && "error" in body
+          ? String((body as { error: unknown }).error)
+          : `The account was not deleted (${response.status}). Nothing has changed.`,
+      );
+    } catch {
+      // Never reached the server, so nothing was deleted either.
+      setDeleteError(
+        "Could not reach the server, so nothing was deleted. Check your connection and try again.",
+      );
     } finally {
       setDeleting(false);
     }
@@ -169,7 +191,10 @@ export function AccountPanel({ providers }: { providers: string[] }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmDelete(false)}
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    setDeleteError(null);
+                  }}
                   className="rounded-lg px-3 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
                 >
                   Cancel
@@ -184,6 +209,15 @@ export function AccountPanel({ providers }: { providers: string[] }) {
                 <Trash2 className="size-3.5" aria-hidden />
                 Delete account
               </button>
+            )}
+            {deleteError !== null && (
+              <p
+                role="alert"
+                className="mt-3 flex items-start gap-1.5 text-xs text-[#dd4f7d]"
+              >
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                {deleteError}
+              </p>
             )}
           </section>
         </>

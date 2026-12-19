@@ -248,6 +248,13 @@ Last updated: 18 December 2026 · 79 commits · 593 TS tests + 46 Python tests +
       it rather than retrying in a tight loop. Seven tests, because the hook
       itself cannot be tested without a React renderer this project does not
       have. The debounce timer is also cleared on unmount now.
+- [x] **A failed account deletion now says so.** The route had no try/catch -
+      the only one that did not - so a database blip was an unhandled 500 with
+      a stack trace, and it had no rate limit, so a stuck button could retry a
+      cascade across every table. Worse, the panel checked `response.ok` and
+      did nothing when it was false: the spinner stopped, the page looked
+      unchanged, and the reasonable reading was that the account was gone. It
+      now reports what happened and says plainly that nothing was deleted.
 - [ ] **A full Content-Security-Policy.** Only `frame-ancestors` is set. A real
       policy needs a nonce on Next's inline scripts and a source entry for the
       Pyodide CDN the practice runner loads from. A half-written one that

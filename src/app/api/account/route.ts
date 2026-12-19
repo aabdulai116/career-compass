@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { getDb, schema } from "@/db";
+import { rateLimit } from "@/server/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,20 @@ export async function DELETE(): Promise<NextResponse> {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   }
 
+  // Three a minute. Deleting an account is a thing you do once, so anything
+  // above that is a stuck button or a script, and this is the one endpoint
+  // where letting a retry loop through costs a cascade across every table.
+  const limit = rateLimit(`account-delete:${userId}`, {
+    limit: 3,
+    windowMs: 60_000,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many attempts. Try again shortly." },
+      { status: 429, headers: { "retry-after": String(limit.retryAfter) } },
+    );
+  }
+
   const db = getDb();
   if (db === null) {
     return NextResponse.json(
@@ -27,6 +42,24 @@ export async function DELETE(): Promise<NextResponse> {
     );
   }
 
-  await db.delete(schema.users).where(eq(schema.users.id, userId));
+  // The sync route has always caught this; this one never did. An unhandled
+  // rejection here is a 500 with a stack trace on the one request where the
+  // person is already anxious about whether it worked - and "500" does not
+  // tell them whether their account is gone or still there. It is also the
+  // request they are most likely to retry, which is why the limiter above
+  // comes first.
+  try {
+    await db.delete(schema.users).where(eq(schema.users.id, userId));
+  } catch (error) {
+    console.error("account: delete failed", error);
+    return NextResponse.json(
+      {
+        error:
+          "The database is unavailable, so nothing was deleted. Your account is unchanged - try again shortly.",
+      },
+      { status: 503, headers: { "retry-after": "30" } },
+    );
+  }
+
   return NextResponse.json({ deleted: true });
 }
