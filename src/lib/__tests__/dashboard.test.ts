@@ -218,3 +218,25 @@ describe("formatting", () => {
     expect(formatHours(12.34)).toBe("12.3h");
   });
 });
+
+describe("countdownTo on a date it cannot use", () => {
+  const NOW = new Date(2026, 11, 24);
+
+  it.each(["", "soon", "2027-13-45", "2027-02-30", "01/08/2027"])(
+    "reports an unknown target rather than NaN for %j",
+    (bad) => {
+      const result = countdownTo(bad, NOW);
+      expect(result.days).toBe(0);
+      expect(result.weeks).toBe(0);
+      expect(result.months).toBe(0);
+      // NaN <= 0 is false, so the old code was not even overdue - it printed
+      // "NaN days" and reported everything as still to come.
+      expect(result.overdue).toBe(false);
+      expect(Number.isNaN(result.days)).toBe(false);
+    },
+  );
+
+  it("still counts a real date the same way", () => {
+    expect(countdownTo("2026-12-31", NOW).days).toBe(7);
+  });
+});

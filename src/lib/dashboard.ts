@@ -1,3 +1,4 @@
+import { isValidDayKey } from "@/lib/dates";
 import { domains } from "@/data/domains";
 import { paths } from "@/data/paths";
 import {
@@ -19,11 +20,26 @@ export interface Countdown {
   overdue: boolean;
 }
 
+/**
+ * Every number here comes off a subtraction, so an unparseable date makes all
+ * four NaN - and `NaN <= 0` is false, so it does not even report itself as
+ * overdue. The dashboard then prints "NaN days".
+ *
+ * The recruiting date is validated where it enters the store and again where
+ * it is read back out of the database, so today nothing can get here. That is
+ * two guards on the caller and none on the function, which is the wrong way
+ * round: this is exported, pure, and the next caller will not know to check.
+ * An unusable date is treated as the target being unknown rather than being
+ * turned into arithmetic.
+ */
 export const countdownTo = (
   targetDateIso: string,
   now: Date = new Date(),
 ): Countdown => {
   const target = new Date(`${targetDateIso}T00:00:00`);
+  if (!isValidDayKey(targetDateIso) || Number.isNaN(target.getTime())) {
+    return { days: 0, weeks: 0, months: 0, overdue: false };
+  }
   const startOfToday = new Date(
     now.getFullYear(),
     now.getMonth(),
