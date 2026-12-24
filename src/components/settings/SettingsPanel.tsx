@@ -68,13 +68,29 @@ export function SettingsPanel() {
     event.target.value = "";
     if (!file) return;
     try {
+      // What is here now, before the import replaces it. importState is a
+      // wholesale replace, not a merge, so this is the only moment the old
+      // count exists.
+      const before = progressSize(exportState()).total;
       const parsed: unknown = JSON.parse(await file.text());
       const result = importState(parsed);
-      setNotice(
-        result.ok
-          ? { tone: "ok", message: `Imported ${file.name}.` }
-          : { tone: "error", message: result.error },
-      );
+      if (!result.ok) {
+        setNotice({ tone: "error", message: result.error });
+        return;
+      }
+
+      // It used to say "Imported <filename>." and nothing else - not how much
+      // arrived, and not that everything already in this browser had just
+      // been replaced by it. Reset asks before wiping progress; this wiped
+      // the same progress and did not even mention it afterwards.
+      const after = progressSize(exportState()).total;
+      setNotice({
+        tone: "ok",
+        message:
+          before === 0
+            ? `Imported ${after} ${after === 1 ? "record" : "records"}.`
+            : `Imported ${after} ${after === 1 ? "record" : "records"}, replacing the ${before} that were in this browser.`,
+      });
     } catch {
       setNotice({ tone: "error", message: "That file is not valid JSON." });
     }
