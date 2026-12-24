@@ -14,6 +14,7 @@ import { DEFAULT_RECRUITING_DATE, useProgress } from "@/store/progress";
 import { useHydrateProgress } from "@/store/useHydrateProgress";
 import { countdownTo } from "@/lib/dashboard";
 import { isValidDayKey } from "@/lib/dates";
+import { progressSize } from "@/lib/sync";
 
 type Notice = { tone: "ok" | "error"; message: string } | null;
 
@@ -39,7 +40,8 @@ export function SettingsPanel() {
   const countdown = ready ? countdownTo(recruitingDate) : null;
 
   const handleExport = (): void => {
-    const payload = JSON.stringify(exportState(), null, 2);
+    const state = exportState();
+    const payload = JSON.stringify(state, null, 2);
     const blob = new Blob([payload], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -48,7 +50,15 @@ export function SettingsPanel() {
     link.download = `career-compass-progress-${stamp}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setNotice({ tone: "ok", message: `Exported ${tracked} tracked skills.` });
+    // The file is the whole document - eight collections - and this said
+    // "exported N tracked skills", counting one of them. Someone taking a
+    // backup before wiping a laptop was told their course days, solved
+    // problems and logged hours were not in it. They always were.
+    const total = progressSize(state).total;
+    setNotice({
+      tone: "ok",
+      message: `Exported ${total} ${total === 1 ? "record" : "records"}.`,
+    });
   };
 
   const handleImport = async (
