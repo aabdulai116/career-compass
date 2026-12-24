@@ -167,8 +167,20 @@ export class PythonRunner {
     const worker = new Worker(WORKER_URL, { type: "module" });
     worker.onmessage = (event: MessageEvent<WorkerMessage>) =>
       this.receive(event.data);
-    worker.onerror = () =>
-      this.handlers.onFatal("The Python worker failed to start.");
+    worker.onerror = () => {
+      const error = "The Python worker failed to start.";
+      this.handlers.onFatal(error);
+      // Both of these were missing. Without failAll, the run that is already
+      // pending sat on its boot budget - three minutes of a spinning Run
+      // button after a failure the browser had already reported. Without
+      // terminate, the dead worker stayed in this.worker and spawn() handed
+      // it back, so the next run posted into the same broken worker and hung
+      // the same way. The "fatal" message from inside the worker has always
+      // done both; this path, where the worker never got far enough to send
+      // one, did neither.
+      this.failAll(error);
+      this.terminate();
+    };
     this.worker = worker;
     return worker;
   }
