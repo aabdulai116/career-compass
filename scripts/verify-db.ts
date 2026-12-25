@@ -6,25 +6,28 @@
  *   npm run db:verify
  */
 import { config } from "dotenv";
+import { is } from "drizzle-orm";
+import { PgTable, getTableConfig } from "drizzle-orm/pg-core";
 import { Pool } from "pg";
+import * as schema from "@/db/schema";
 
 config({ path: ".env.local", quiet: true });
 
-const EXPECTED = [
-  "account",
-  "application",
-  "company_verdict",
-  "course_progress",
-  "custom_resource",
-  "day_log",
-  "opportunity_progress",
-  "problem_progress",
-  "session",
-  "skill_progress",
-  "user",
-  "user_settings",
-  "verificationToken",
-];
+/**
+ * Taken from the schema rather than written out by hand.
+ *
+ * The hand-written list is how this script came to report "schema is
+ * complete" while two tables were missing: `deletion` and `rate_limit` were
+ * added to the schema, migrations were generated for them, and nobody
+ * remembered the third place that enumerated the same tables. Sync had been
+ * failing in production for everyone signed in, and the one tool built to
+ * catch exactly that said everything was fine.
+ *
+ * Deriving it means a table cannot exist in the schema and be absent here.
+ */
+const EXPECTED = Object.values(schema)
+  .flatMap((value) => (is(value, PgTable) ? [getTableConfig(value).name] : []))
+  .sort();
 
 const main = async (): Promise<void> => {
   const url = process.env.DATABASE_URL;
