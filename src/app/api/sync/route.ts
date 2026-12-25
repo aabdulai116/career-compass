@@ -108,6 +108,27 @@ export async function GET(): Promise<NextResponse> {
       { status: 503 },
     );
   }
+  // POST has been rate limited since the limiter existed and this has not,
+  // which was an oversight rather than a decision: it runs the same
+  // loadProgress against the same database, and it is the cheaper of the two
+  // to call in a loop because it carries no body. Nothing in the app calls it
+  // today - useSync only POSTs, since the merge response is how a client
+  // learns the server's state - but an endpoint being unused is not what
+  // keeps it from being called.
+  //
+  // A separate key from the POST limiter, and a higher ceiling, because a
+  // read is cheaper and the two should not exhaust each other.
+  const limit = await rateLimitShared(db, `sync:get:${userId}`, {
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Reading too often. Try again shortly." },
+      { status: 429, headers: { "retry-after": String(limit.retryAfter) } },
+    );
+  }
+
   try {
     return NextResponse.json({ state: await loadProgress(db, userId) });
   } catch (error) {
