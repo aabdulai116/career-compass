@@ -24,6 +24,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # The palette guards. They read globals.css, so a colour changed by
+      # hand is checked the same as one that was generated.
+      - run: npm run check:contrast
+      - run: npm run check:palette
       # The database tests run Postgres in-process via PGlite, so there is no
       # service container here and nothing to wait for.
       - run: npm run test

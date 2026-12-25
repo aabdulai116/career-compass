@@ -20,7 +20,8 @@
     "db:loadtest": "tsx scripts/loadtest.ts",
     "test:engine": "make -C engine test",
     "build:engine": "make -C engine wasm",
-    "check:contrast": "node scripts/check-contrast.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:palette": "node scripts/check-palette.mjs"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",

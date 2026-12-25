@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectDefinedToken } from "./tokens";
 import { domains } from "@/data/domains";
 import { paths } from "@/data/paths";
 import { resourceId, resources } from "@/data/resources";
@@ -123,10 +124,23 @@ describe("resources", () => {
 });
 
 describe("domains", () => {
-  it("has unique ids and hex colours", () => {
+  it("has unique ids, and a distinct defined token per domain", () => {
     expect(new Set(domains.map((d) => d.id)).size).toBe(domains.length);
-    const bad = domains.filter((d) => !/^#[0-9a-f]{6}$/i.test(d.color));
+
+    // Hex literals here could not follow a theme, and were Tailwind's default
+    // 400-level hues - the palette check now generates the steps instead.
+    const bad = domains.filter((d) => {
+      try {
+        expectDefinedToken(d.color);
+        return false;
+      } catch {
+        return true;
+      }
+    });
     expect(bad.map((d) => d.id)).toEqual([]);
+
+    // Two domains sharing a token would be indistinguishable on the map.
+    expect(new Set(domains.map((d) => d.color)).size).toBe(domains.length);
   });
 
   it("includes the new Math and Quant domains", () => {

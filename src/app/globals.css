@@ -46,6 +46,22 @@
   --chart-grid: #e8e2d9;
   --bid: #3f6b3a;
   --ask: #9a3b28;
+
+  /* Ten categorical marks, generated rather than picked. Hue alone cannot
+     separate ten - under deuteranopia a third of the wheel collapses - so
+     these alternate between two lightness steps and the hue order was
+     searched for the best worst-case adjacent pair. check-palette.mjs
+     asserts the result. */
+  --domain-1: #116d8a;
+  --domain-2: #b6840f;
+  --domain-3: #0b773f;
+  --domain-4: #bc6eaf;
+  --domain-5: #07726d;
+  --domain-6: #cd7146;
+  --domain-7: #3661ac;
+  --domain-8: #cf697d;
+  --domain-9: #5f6b01;
+  --domain-10: #967bd3;
 }
 
 [data-theme="dark"] {
@@ -72,6 +88,22 @@
   --chart-grid: #332e2a;
   --bid: #6fae68;
   --ask: #e0705a;
+
+  /* Ten categorical marks, generated rather than picked. Hue alone cannot
+     separate ten - under deuteranopia a third of the wheel collapses - so
+     these alternate between two lightness steps and the hue order was
+     searched for the best worst-case adjacent pair. check-palette.mjs
+     asserts the result. */
+  --domain-1: #139ec6;
+  --domain-2: #efbf67;
+  --domain-3: #4da46b;
+  --domain-4: #f6aae9;
+  --domain-5: #12a49d;
+  --domain-6: #feb391;
+  --domain-7: #658fd8;
+  --domain-8: #feaeba;
+  --domain-9: #8a983a;
+  --domain-10: #cdbbfe;
 }
 
 /* Midnight: the same family, taken down for a dark room. The accent is
@@ -101,6 +133,22 @@
   --chart-grid: #241f1d;
   --bid: #5f9a5a;
   --ask: #c9604c;
+
+  /* Ten categorical marks, generated rather than picked. Hue alone cannot
+     separate ten - under deuteranopia a third of the wheel collapses - so
+     these alternate between two lightness steps and the hue order was
+     searched for the best worst-case adjacent pair. check-palette.mjs
+     asserts the result. */
+  --domain-1: #0e94ba;
+  --domain-2: #e4b662;
+  --domain-3: #479a64;
+  --domain-4: #eaa2de;
+  --domain-5: #109a93;
+  --domain-6: #fca67f;
+  --domain-7: #5e86cb;
+  --domain-8: #fd9eae;
+  --domain-9: #828f35;
+  --domain-10: #c5aeff;
 }
 
 @theme inline {
