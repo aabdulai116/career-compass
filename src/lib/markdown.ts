@@ -25,13 +25,39 @@ export type Block =
   | { type: "quote"; children: Inline[] }
   | { type: "rule" };
 
-/** Only schemes that cannot execute script; anything else stays literal text. */
+/**
+ * Only schemes that cannot execute script; anything else stays literal text.
+ *
+ * The site-relative case used to be `startsWith("/") && !startsWith("//")`,
+ * on the reasoning that one slash is a path and two are protocol-relative.
+ * A backslash defeats that: browsers follow the URL standard, which treats
+ * `\` exactly like `/` while reading the authority, so `/\evil.com` parses
+ * as `//evil.com`.
+ *
+ *     new URL("/\\evil.com", "https://site.example/").href
+ *     // "https://evil.com/"
+ *
+ * A link written to look internal therefore left the site. Notes are usually
+ * your own, but import takes any JSON file, so they are not necessarily.
+ *
+ * Rather than add `\` to the character check and wait for the next character
+ * that resolves the same way, the relative case is now decided by resolving
+ * it and confirming the origin did not change. The parser is the thing the
+ * browser will use, so it is the thing to ask.
+ */
+const RELATIVE_BASE = "https://base.invalid";
+
 export const safeHref = (raw: string): string | null => {
   const value = raw.trim();
   if (/^https?:\/\//i.test(value)) return value;
   if (/^mailto:[^\s]+@[^\s]+$/i.test(value)) return value;
-  if (value.startsWith("/") && !value.startsWith("//")) return value;
-  return null;
+  if (!value.startsWith("/")) return null;
+  try {
+    const resolved = new URL(value, RELATIVE_BASE);
+    return resolved.origin === RELATIVE_BASE ? value : null;
+  } catch {
+    return null;
+  }
 };
 
 /**

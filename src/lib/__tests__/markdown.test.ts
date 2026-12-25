@@ -265,3 +265,37 @@ describe("markdownToText", () => {
     expect(markdownToText("")).toBe("");
   });
 });
+
+describe("safeHref and destinations that leave the site", () => {
+  it.each([
+    "/\\evil.com",
+    "/\\\\evil.com",
+    "//evil.com",
+    "/\\/evil.com",
+  ])("rejects %j, which the URL parser resolves off-origin", (href) => {
+    expect(safeHref(href)).toBeNull();
+  });
+
+  it("agrees with the URL parser about what is off-origin", () => {
+    // The guard and the browser must not disagree: anything safeHref accepts
+    // has to resolve back to the same origin it was resolved against.
+    for (const href of ["/\\evil.com", "//evil.com", "/ok", "/a/b?c=1#d"]) {
+      const accepted = safeHref(href) !== null;
+      const base = "https://base.invalid";
+      const sameOrigin = new URL(href, base).origin === base;
+      expect(accepted).toBe(sameOrigin);
+    }
+  });
+
+  it("still accepts ordinary internal paths", () => {
+    expect(safeHref("/practice")).toBe("/practice");
+    expect(safeHref("/course?day=3#notes")).toBe("/course?day=3#notes");
+  });
+
+  it("renders a rejected destination as text, not a link", () => {
+    const blocks = parseMarkdown("See [the docs](/\\evil.com) for more.");
+    const text = markdownToText("See [the docs](/\\evil.com) for more.");
+    expect(JSON.stringify(blocks)).not.toContain('"link"');
+    expect(text).toContain("evil.com");
+  });
+});
