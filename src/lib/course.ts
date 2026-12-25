@@ -20,12 +20,12 @@ export const TRACK_ORDER: CourseTrack[] = [
 /** Each track gets a hue of its own, reused by the chips and the meter rows. */
 export const TRACK_COLOR: Record<CourseTrack, string> = {
   Beginner: "#4ade80",
-  Intermediate: "#38bdf8",
+  Intermediate: "var(--accent)",
   "Intermediate+": "#a78bfa",
   "Web Foundation": "#facc15",
   Advanced: "#fb923c",
   Portfolio: "#f472b6",
-  "Wrap-up": "#8d9bb0",
+  "Wrap-up": "var(--muted)",
 };
 
 export const dayProgress = (

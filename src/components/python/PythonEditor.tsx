@@ -126,7 +126,7 @@ export function PythonEditor({
       )}
 
       {phase === "failed" && error !== null && (
-        <p role="alert" className="text-xs text-[#dd4f7d]">
+        <p role="alert" className="text-xs text-[var(--danger)]">
           Python could not start: {error}
         </p>
       )}
@@ -152,9 +152,9 @@ export function PythonEditor({
             aria-live="polite"
             className="mt-1 max-h-56 overflow-auto rounded-lg border p-3 font-mono text-xs whitespace-pre-wrap"
             style={{
-              borderColor: ok ? "var(--border)" : "#dd4f7d",
+              borderColor: ok ? "var(--border)" : "var(--danger)",
               background: "var(--background)",
-              color: ok ? "var(--foreground)" : "#dd4f7d",
+              color: ok ? "var(--foreground)" : "var(--danger)",
             }}
           >
             {output}

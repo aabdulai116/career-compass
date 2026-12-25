@@ -125,7 +125,7 @@ export function SettingsPanel() {
           className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
             notice.tone === "ok"
               ? "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]"
-              : "border-[#e66767]/40 bg-[#e66767]/10 text-[#e66767]"
+              : "border-[color-mix(in_oklab,var(--danger)_40%,transparent)] bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] text-[var(--danger)]"
           }`}
         >
           {notice.tone === "ok" ? (
@@ -224,7 +224,7 @@ export function SettingsPanel() {
         </p>
       </section>
 
-      <section className="rounded-xl border border-[#e66767]/30 bg-[var(--surface)] p-5">
+      <section className="rounded-xl border border-[color-mix(in_oklab,var(--danger)_30%,transparent)] bg-[var(--surface)] p-5">
         <h2 className="text-sm font-semibold">Reset progress</h2>
         <p className="mt-1 text-xs text-[var(--muted)]">
           Clears every status, note, proof link, logged hour and saved link.
@@ -237,7 +237,7 @@ export function SettingsPanel() {
                 40 applications was asked to confirm deleting "12 skills and
                 30 logged days". The number in a destructive confirmation is
                 the whole point of showing one. */}
-            <span className="text-sm text-[#e66767]">
+            <span className="text-sm text-[var(--danger)]">
               Delete all {resetTotal}{" "}
               {resetTotal === 1 ? "record" : "records"}? This cannot be undone,
               and if you are signed in it clears your account too.
@@ -253,7 +253,7 @@ export function SettingsPanel() {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#e66767] px-3 py-2 text-sm font-semibold text-[#0a0d12]"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--danger)] px-3 py-2 text-sm font-semibold text-[var(--on-accent)]"
             >
               <Trash2 className="size-4" aria-hidden />
               Yes, delete it all
@@ -263,7 +263,7 @@ export function SettingsPanel() {
           <button
             type="button"
             onClick={() => setConfirmingReset(true)}
-            className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#e66767]/40 px-3 py-2 text-sm text-[#e66767] hover:bg-[#e66767]/10"
+            className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[color-mix(in_oklab,var(--danger)_40%,transparent)] px-3 py-2 text-sm text-[var(--danger)] hover:bg-[color-mix(in_oklab,var(--danger)_12%,transparent)]"
           >
             <Trash2 className="size-4" aria-hidden />
             Reset progress

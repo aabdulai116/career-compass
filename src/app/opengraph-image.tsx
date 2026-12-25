@@ -23,7 +23,7 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#0a0d12",
+          background: "#1c1917",
           padding: "72px",
           fontFamily: "sans-serif",
         }}
@@ -34,7 +34,7 @@ export default function OpengraphImage() {
               display: "flex",
               fontSize: 22,
               letterSpacing: 6,
-              color: "#8d9bb0",
+              color: "#a79f97",
               textTransform: "uppercase",
             }}
           >
@@ -44,21 +44,21 @@ export default function OpengraphImage() {
             style={{
               display: "flex",
               fontSize: 76,
-              color: "#e8edf5",
+              color: "#f5f1ec",
               marginTop: 28,
               lineHeight: 1.1,
             }}
           >
             Get technically ready
           </div>
-          <div style={{ display: "flex", fontSize: 76, color: "#38bdf8", lineHeight: 1.1 }}>
+          <div style={{ display: "flex", fontSize: 76, color: "#e07b43", lineHeight: 1.1 }}>
             for internship recruiting
           </div>
           <div
             style={{
               display: "flex",
               fontSize: 28,
-              color: "#8d9bb0",
+              color: "#a79f97",
               marginTop: 32,
               maxWidth: 900,
               lineHeight: 1.4,
@@ -75,11 +75,11 @@ export default function OpengraphImage() {
               key={tag}
               style={{
                 display: "flex",
-                border: "2px solid #232c39",
+                border: "2px solid #443f3a",
                 borderRadius: 999,
                 padding: "10px 26px",
                 fontSize: 24,
-                color: "#8d9bb0",
+                color: "#a79f97",
               }}
             >
               {tag}

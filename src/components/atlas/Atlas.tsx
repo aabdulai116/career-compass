@@ -165,7 +165,7 @@ function AtlasCanvas() {
         data: {
           skill,
           status: statuses[skill.id] ?? "locked",
-          color: domainById[skill.domain]?.color ?? "#8d9bb0",
+          color: domainById[skill.domain]?.color ?? "var(--muted)",
           dimmed: focus.filtering && !focus.activeIds.has(skill.id),
           matched: focus.matchIds.has(skill.id),
           onPath: focus.pathIds?.has(skill.id) ?? false,
@@ -187,13 +187,13 @@ function AtlasCanvas() {
           !focus.filtering ||
           (focus.activeIds.has(edge.source) && focus.activeIds.has(edge.target));
         const color =
-          domainById[skillById[edge.source]?.domain ?? ""]?.color ?? "#3a4555";
+          domainById[skillById[edge.source]?.domain ?? ""]?.color ?? "var(--border-strong)";
         return {
           ...edge,
           // A prerequisite you have finished shows the path flowing onward.
           animated: sourceDone && lit,
           style: {
-            stroke: sourceDone ? color : "#2b3543",
+            stroke: sourceDone ? color : "var(--border)",
             strokeWidth: sourceDone ? 1.6 : 1,
             opacity: lit ? (sourceDone ? 0.85 : 0.45) : 0.06,
           },
@@ -256,7 +256,7 @@ function AtlasCanvas() {
             variant={BackgroundVariant.Dots}
             gap={28}
             size={1}
-            color="#1b2432"
+            color="var(--border)"
           />
           <Controls
             position="bottom-left"
@@ -268,9 +268,9 @@ function AtlasCanvas() {
             zoomable
             position="bottom-right"
             ariaLabel="Skill map overview"
-            bgColor="#0d1218"
-            maskColor="#060a0fcc"
-            maskStrokeColor="#38bdf8"
+            bgColor="var(--background)"
+            maskColor="color-mix(in oklab, var(--background) 80%, transparent)"
+            maskStrokeColor="var(--accent)"
             maskStrokeWidth={3}
             style={{ width: 176, height: 132 }}
             // On a phone the minimap would cover most of the canvas.
@@ -278,7 +278,7 @@ function AtlasCanvas() {
             nodeColor={(node) =>
               node.type === "band"
                 ? "transparent"
-                : ((node.data as { color?: string }).color ?? "#8d9bb0")
+                : ((node.data as { color?: string }).color ?? "var(--muted)")
             }
           />
         </ReactFlow>

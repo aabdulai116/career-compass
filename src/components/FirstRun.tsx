@@ -35,7 +35,7 @@ export function FirstRun() {
       </p>
       <Link
         href="/start"
-        className="shrink-0 rounded-md bg-[var(--accent)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[#0a0d12]"
+        className="shrink-0 rounded-md bg-[var(--accent)] px-2.5 py-1 text-xs font-medium whitespace-nowrap text-[var(--on-accent)]"
       >
         Start here
       </Link>

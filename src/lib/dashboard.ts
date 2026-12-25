@@ -121,7 +121,7 @@ export const pathSummaries = (
   skills: Skill[],
   progress: ProgressMap,
   list: CareerPath[] = paths,
-  accent = "#2d9fd4",
+  accent = "var(--chart-series)",
 ): NamedSummary[] =>
   list
     .map((path) => ({

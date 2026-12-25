@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectDefinedToken } from "./tokens";
 import {
   STAGE_ORDER,
   STATUS_COLOR,
@@ -487,7 +488,7 @@ describe("presentation", () => {
   it("describes every verdict I can record", () => {
     (["ok", "no", "unsure"] as const).forEach((cpt) => {
       expect(verdictFor(cpt).label).toBeTruthy();
-      expect(verdictFor(cpt).color).toMatch(/^#/);
+      expect(() => expectDefinedToken(verdictFor(cpt).color)).not.toThrow();
     });
   });
 

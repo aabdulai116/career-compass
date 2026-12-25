@@ -145,7 +145,7 @@ export function DayRow({
               href={progress?.lectureUrl?.trim() || COURSE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[#0a0d12]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--on-accent)]"
             >
               <Play className="size-3" aria-hidden />
               Watch on Udemy

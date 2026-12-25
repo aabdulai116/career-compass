@@ -185,7 +185,7 @@ export function ListingRow({
           )}
 
           {listing.url.startsWith("http://") && (
-            <p className="flex items-start gap-1.5 text-xs text-[#ad7510]">
+            <p className="flex items-start gap-1.5 text-xs text-[var(--warning)]">
               <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               This employer serves its application form over plain http, so
               anything you type into it travels unencrypted.

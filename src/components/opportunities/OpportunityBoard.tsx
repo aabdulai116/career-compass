@@ -100,7 +100,7 @@ export function OpportunityBoard() {
                 </span>
                 <span
                   className="shrink-0 font-mono text-[10px]"
-                  style={{ color: days <= 7 ? "#dd4f7d" : "var(--muted)" }}
+                  style={{ color: days <= 7 ? "var(--danger)" : "var(--muted)" }}
                 >
                   {days === 0 ? "today" : `${days}d`}
                 </span>
@@ -182,7 +182,7 @@ export function OpportunityBoard() {
                             applied: event.target.checked,
                           })
                         }
-                        className="size-3.5 accent-[#35a56b]"
+                        className="size-3.5 accent-[var(--positive)]"
                       />
                       Applied
                     </label>
@@ -210,7 +210,7 @@ export function OpportunityBoard() {
                         style={{
                           color:
                             days !== null && days >= 0 && days <= 7
-                              ? "#dd4f7d"
+                              ? "var(--danger)"
                               : "var(--muted)",
                         }}
                       >

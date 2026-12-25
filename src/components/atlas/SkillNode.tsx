@@ -100,7 +100,7 @@ function SkillNodeComponent({ data, selected }: NodeProps<SkillFlowNode>) {
           style={{
             background: done ? color : "transparent",
             border: done ? "none" : `1px solid ${color}`,
-            color: done ? "#0a0d12" : color,
+            color: done ? "var(--on-accent)" : color,
           }}
         >
           <StatusIcon status={status} />

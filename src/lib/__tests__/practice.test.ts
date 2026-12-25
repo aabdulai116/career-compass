@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectDefinedToken } from "./tokens";
 import { problemBySlug, problems } from "@/data/problems";
 import {
   DIFFICULTY_COLOR,
@@ -455,9 +456,12 @@ describe("groupByPattern", () => {
 });
 
 describe("presentation helpers", () => {
-  it("has a validated colour for every difficulty", () => {
+  it("has a defined theme token for every difficulty", () => {
+    // These were hex literals, which could not follow a theme. Asserting the
+    // token exists catches the typo a screenshot cannot: var(--postive)
+    // renders as nothing, in every theme at once.
     DIFFICULTY_ORDER.forEach((d) => {
-      expect(DIFFICULTY_COLOR[d]).toMatch(/^#[0-9a-f]{6}$/);
+      expect(() => expectDefinedToken(DIFFICULTY_COLOR[d])).not.toThrow();
     });
     expect(new Set(Object.values(DIFFICULTY_COLOR)).size).toBe(3);
   });

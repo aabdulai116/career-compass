@@ -80,7 +80,7 @@ export function Dashboard() {
           aria-pressed={selectedPathId === null}
           className={`rounded-full border px-3 py-1 text-xs transition-colors ${
             selectedPathId === null
-              ? "border-transparent bg-[var(--accent)] text-[#0a0d12]"
+              ? "border-transparent bg-[var(--accent)] text-[var(--on-accent)]"
               : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
           }`}
         >
@@ -96,7 +96,7 @@ export function Dashboard() {
               onClick={() => setSelectedPath(active ? null : p.id)}
               className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                 active
-                  ? "border-transparent bg-[var(--accent)] text-[#0a0d12]"
+                  ? "border-transparent bg-[var(--accent)] text-[var(--on-accent)]"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >

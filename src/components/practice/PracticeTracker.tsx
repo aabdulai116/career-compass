@@ -138,9 +138,9 @@ export function PracticeTracker() {
         </div>
 
         {ready && view.review.length > 0 && (
-          <section className="rounded-xl border border-[#ad7510] bg-[var(--surface)] p-5">
+          <section className="rounded-xl border border-[var(--warning)] bg-[var(--surface)] p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <History className="size-4 text-[#ad7510]" aria-hidden />
+              <History className="size-4 text-[var(--warning)]" aria-hidden />
               Due for a second pass
             </h2>
             <p className="mt-0.5 mb-3 text-xs text-[var(--muted)]">

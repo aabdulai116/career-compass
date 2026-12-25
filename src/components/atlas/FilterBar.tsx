@@ -103,7 +103,7 @@ export function FilterBar({
     [
       "shrink-0 rounded-full border px-3 py-1 text-xs whitespace-nowrap transition-colors",
       active
-        ? "border-transparent text-[#0a0d12]"
+        ? "border-transparent text-[var(--on-accent)]"
         : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--foreground)]",
     ].join(" ");
 

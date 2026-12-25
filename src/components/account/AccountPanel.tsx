@@ -115,9 +115,9 @@ export function AccountPanel({ providers }: { providers: string[] }) {
                 {phase === "syncing" ? (
                   <Loader2 className="size-4 animate-spin text-[var(--accent)]" aria-hidden />
                 ) : phase === "error" ? (
-                  <CloudOff className="size-4 text-[#dd4f7d]" aria-hidden />
+                  <CloudOff className="size-4 text-[var(--danger)]" aria-hidden />
                 ) : (
-                  <Cloud className="size-4 text-[#35a56b]" aria-hidden />
+                  <Cloud className="size-4 text-[var(--positive)]" aria-hidden />
                 )}
                 {phase === "syncing"
                   ? "Syncing…"
@@ -137,7 +137,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
             </div>
 
             {error !== null && (
-              <p role="alert" className="mt-2 text-xs text-[#dd4f7d]">
+              <p role="alert" className="mt-2 text-xs text-[var(--danger)]">
                 {error}
               </p>
             )}
@@ -164,7 +164,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
             )}
           </section>
 
-          <section className="rounded-xl border border-[#dd4f7d] bg-[var(--surface)] p-5">
+          <section className="rounded-xl border border-[var(--danger)] bg-[var(--surface)] p-5">
             <h2 className="text-sm font-semibold">Delete your account</h2>
             <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
               Removes the account and every record attached to it — skills,
@@ -177,7 +177,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
                   type="button"
                   onClick={() => void onDelete()}
                   disabled={deleting}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#dd4f7d] px-3 py-1.5 text-xs font-medium text-[#0a0d12] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--danger)] px-3 py-1.5 text-xs font-medium text-[var(--on-accent)] disabled:opacity-50"
                 >
                   {deleting ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
@@ -201,7 +201,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#dd4f7d] px-3 py-1.5 text-xs text-[#dd4f7d]"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--danger)] px-3 py-1.5 text-xs text-[var(--danger)]"
               >
                 <Trash2 className="size-3.5" aria-hidden />
                 Delete account
@@ -210,7 +210,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
             {deleteError !== null && (
               <p
                 role="alert"
-                className="mt-3 flex items-start gap-1.5 text-xs text-[#dd4f7d]"
+                className="mt-3 flex items-start gap-1.5 text-xs text-[var(--danger)]"
               >
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 {deleteError}
@@ -219,9 +219,9 @@ export function AccountPanel({ providers }: { providers: string[] }) {
           </section>
         </>
       ) : providers.length === 0 ? (
-        <section className="rounded-xl border border-[#ad7510] bg-[var(--surface)] p-5">
+        <section className="rounded-xl border border-[var(--warning)] bg-[var(--surface)] p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle className="size-4 text-[#ad7510]" aria-hidden />
+            <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
             Accounts are not switched on
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
@@ -240,7 +240,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
                 key={provider}
                 type="button"
                 onClick={() => void signIn(provider, { callbackUrl: "/account" })}
-                className="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[#0a0d12]"
+                className="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)]"
               >
                 {PROVIDER_LABEL[provider] ?? `Continue with ${provider}`}
               </button>

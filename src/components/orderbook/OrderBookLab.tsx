@@ -17,8 +17,8 @@ import {
   type Snapshot,
 } from "@/lib/engine";
 
-const BID = "#0ca30c";
-const ASK = "#e66767";
+const BID = "var(--bid)";
+const ASK = "var(--danger)";
 const DEPTH = 10;
 
 const emptySnapshot: Snapshot = {
@@ -241,8 +241,8 @@ export function OrderBookLab() {
       )}
 
       {status === "failed" && (
-        <div className="rounded-xl border border-[#e66767]/40 bg-[#e66767]/10 p-5 text-sm">
-          <p className="font-medium text-[#e66767]">The engine did not load.</p>
+        <div className="rounded-xl border border-[color-mix(in_oklab,var(--danger)_40%,transparent)] bg-[color-mix(in_oklab,var(--danger)_12%,transparent)] p-5 text-sm">
+          <p className="font-medium text-[var(--danger)]">The engine did not load.</p>
           <p className="mt-1 text-[var(--muted)]">{error}</p>
           <p className="mt-2 text-[var(--muted)]">
             Build it with <code className="font-mono">npm run build:engine</code>{" "}
@@ -351,7 +351,7 @@ export function OrderBookLab() {
                       aria-pressed={side === value}
                       className="flex-1 rounded-md py-1 text-xs font-medium transition-colors"
                       style={side === value
-                        ? { background: colour as string, color: "#0a0d12" }
+                        ? { background: colour as string, color: "var(--on-accent)" }
                         : { color: "var(--muted)" }}
                     >
                       {label as string}
@@ -376,7 +376,7 @@ export function OrderBookLab() {
                   />
                 </label>
 
-                <button type="submit" className="mt-3 w-full rounded-lg bg-[var(--accent)] py-2 text-sm font-semibold text-[#0a0d12]">
+                <button type="submit" className="mt-3 w-full rounded-lg bg-[var(--accent)] py-2 text-sm font-semibold text-[var(--on-accent)]">
                   Send limit
                 </button>
                 <div className="mt-2 grid grid-cols-2 gap-2">

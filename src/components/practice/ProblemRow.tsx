@@ -109,7 +109,7 @@ export function ProblemRow({
           )}
           {progress?.usedHint === true && (
             <Lightbulb
-              className="size-3.5 shrink-0 text-[#ad7510]"
+              className="size-3.5 shrink-0 text-[var(--warning)]"
               aria-label="Needed the walkthrough"
             />
           )}
@@ -204,7 +204,7 @@ export function ProblemRow({
               aria-pressed={solved}
               className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs ${
                 solved
-                  ? "border-[#35a56b] text-[var(--foreground)]"
+                  ? "border-[var(--positive)] text-[var(--foreground)]"
                   : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >

@@ -200,9 +200,9 @@ export const STATUS_LABEL: Record<AuthStatus, string> = {
  * Validated against the dark surface; the label is always rendered with it.
  */
 export const STATUS_COLOR: Record<AuthStatus, string> = {
-  blocked: "#dd4f7d",
-  no_sponsorship: "#ad7510",
-  sponsors: "#35a56b",
+  blocked: "var(--danger)",
+  no_sponsorship: "var(--warning)",
+  sponsors: "var(--positive)",
   unknown: "var(--muted)",
 };
 
@@ -368,7 +368,7 @@ export const allCategories = (listings: Internship[]): string[] =>
 export const verdictFor = (
   cpt: CptVerdict,
 ): { label: string; color: string } => {
-  if (cpt === "ok") return { label: "Takes CPT", color: "#35a56b" };
-  if (cpt === "no") return { label: "No CPT", color: "#dd4f7d" };
-  return { label: "Still checking", color: "#ad7510" };
+  if (cpt === "ok") return { label: "Takes CPT", color: "var(--positive)" };
+  if (cpt === "no") return { label: "No CPT", color: "var(--danger)" };
+  return { label: "Still checking", color: "var(--warning)" };
 };

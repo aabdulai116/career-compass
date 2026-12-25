@@ -140,7 +140,7 @@ export function Intake() {
               <button
                 type="button"
                 onClick={() => commit(top.path.id)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[#0a0d12]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--on-accent)]"
               >
                 {ready && selectedPathId === top.path.id ? (
                   <>

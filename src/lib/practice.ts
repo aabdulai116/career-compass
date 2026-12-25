@@ -45,9 +45,9 @@ export const DIFFICULTY_ORDER: Difficulty[] = ["Easy", "Medium", "Hard"];
  * as well, so difficulty is never colour alone.
  */
 export const DIFFICULTY_COLOR: Record<Difficulty, string> = {
-  Easy: "#35a56b",
-  Medium: "#ad7510",
-  Hard: "#dd4f7d",
+  Easy: "var(--positive)",
+  Medium: "var(--warning)",
+  Hard: "var(--danger)",
 };
 
 /**

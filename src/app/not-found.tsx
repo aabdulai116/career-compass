@@ -18,7 +18,7 @@ export default function NotFound() {
         <div className="flex flex-wrap gap-2 pt-1">
           <Link
             href="/start"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[#0a0d12]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[var(--on-accent)]"
           >
             <Compass className="size-3.5" aria-hidden />
             Start here

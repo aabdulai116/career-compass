@@ -240,7 +240,7 @@ export function SkillPanel({
                     : `${domain?.color ?? "#888"}22`,
               color:
                 status === "done"
-                  ? "#0a0d12"
+                  ? "var(--on-accent)"
                   : status === "locked"
                     ? "var(--muted)"
                     : domain?.color,
@@ -380,7 +380,7 @@ export function SkillPanel({
               </label>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[#0a0d12]"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--on-accent)]"
               >
                 <Link2 className="size-3" aria-hidden />
                 Save link
@@ -511,7 +511,7 @@ export function SkillPanel({
             <button
               type="button"
               onClick={() => onSetStatus("done")}
-              className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[#0a0d12]"
+              className="flex-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--on-accent)]"
             >
               Mark done
             </button>

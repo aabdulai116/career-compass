@@ -129,7 +129,7 @@ export function InternshipBoard() {
       {error !== null && (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-[#dd4f7d] bg-[var(--surface)] p-4 text-sm text-[#dd4f7d]"
+          className="flex items-start gap-2 rounded-xl border border-[var(--danger)] bg-[var(--surface)] p-4 text-sm text-[var(--danger)]"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           Could not load the listings: {error}. Run{" "}
@@ -178,9 +178,9 @@ export function InternshipBoard() {
             />
           </div>
 
-          <section className="rounded-xl border border-[#ad7510] bg-[var(--surface)] p-4">
+          <section className="rounded-xl border border-[var(--warning)] bg-[var(--surface)] p-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <AlertTriangle className="size-4 text-[#ad7510]" aria-hidden />
+              <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
               What the data can and cannot tell you
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
@@ -248,7 +248,7 @@ export function InternshipBoard() {
                   onClick={() => set("postedWithin", window.days)}
                   className={`rounded-full border px-2.5 py-1 text-xs ${
                     filters.postedWithin === window.days
-                      ? "border-transparent bg-[var(--accent)] text-[#0a0d12]"
+                      ? "border-transparent bg-[var(--accent)] text-[var(--on-accent)]"
                       : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
                   }`}
                 >
@@ -276,7 +276,7 @@ export function InternshipBoard() {
                     }
                     className={`rounded-full border px-2.5 py-1 text-xs ${
                       active
-                        ? "border-transparent bg-[var(--accent)] text-[#0a0d12]"
+                        ? "border-transparent bg-[var(--accent)] text-[var(--on-accent)]"
                         : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
                   >
@@ -305,7 +305,7 @@ export function InternshipBoard() {
                     onClick={() => set("stages", toggle(filters.stages, stage))}
                     className={`rounded-full border px-2.5 py-1 text-xs ${
                       active
-                        ? "border-transparent bg-[var(--accent)] text-[#0a0d12]"
+                        ? "border-transparent bg-[var(--accent)] text-[var(--on-accent)]"
                         : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
                     }`}
                   >

@@ -16,8 +16,8 @@ import {
   type Quote,
 } from "@/lib/market-making";
 
-const BID = "#0ca30c";
-const ASK = "#e66767";
+const BID = "var(--bid)";
+const ASK = "var(--danger)";
 
 const pnlColour = (value: number): string =>
   value > 0 ? BID : value < 0 ? ASK : "var(--foreground)";
@@ -213,14 +213,14 @@ export function MarketMakingGame() {
           </div>
 
           {error && (
-            <p className="mt-3 flex items-center gap-2 text-xs text-[#e66767]">
+            <p className="mt-3 flex items-center gap-2 text-xs text-[var(--danger)]">
               <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
               {error}
             </p>
           )}
 
           <button type="button" onClick={playRound}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[#0a0d12]">
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)]">
             <Play className="size-4" aria-hidden />
             Show the market
           </button>

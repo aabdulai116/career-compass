@@ -28,7 +28,7 @@ export default function Error({
   return (
     <div className="flex min-h-full items-center justify-center px-5 py-16">
       <div className="max-w-md space-y-4">
-        <p className="flex items-center gap-2 font-mono text-[11px] tracking-widest text-[#dd4f7d] uppercase">
+        <p className="flex items-center gap-2 font-mono text-[11px] tracking-widest text-[var(--danger)] uppercase">
           <AlertTriangle className="size-3.5" aria-hidden />
           Something broke
         </p>
@@ -43,7 +43,7 @@ export default function Error({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[#0a0d12]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-[var(--on-accent)]"
           >
             <RotateCcw className="size-3.5" aria-hidden />
             Try again
