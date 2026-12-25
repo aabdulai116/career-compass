@@ -14,6 +14,7 @@ import {
   Settings,
   UserRound,
 } from "lucide-react";
+import { ThemeMenu } from "@/components/ThemeMenu";
 
 const links = [
   { href: "/start", label: "Start here", icon: Compass },
@@ -32,7 +33,7 @@ export function Nav() {
   const pathname = usePathname();
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 overflow-hidden border-b border-[var(--border)] bg-[var(--surface)] px-4 sm:gap-6">
+    <header className="relative z-40 flex h-14 shrink-0 items-center gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 sm:gap-6">
       <Link href="/" className="flex min-w-0 items-baseline gap-2">
         <span className="truncate text-sm font-semibold tracking-tight whitespace-nowrap">
           CareerCompass
@@ -70,6 +71,12 @@ export function Nav() {
           );
         })}
       </nav>
+
+      {/* The nav takes the right edge on narrow screens and the left on wide
+          ones, so the toggle follows it rather than being pinned. */}
+      <div className="shrink-0 lg:ml-auto">
+        <ThemeMenu />
+      </div>
     </header>
   );
 }
