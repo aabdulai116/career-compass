@@ -68,9 +68,38 @@ const securityHeaders = [
   },
 ];
 
+/**
+ * The project answers on two production hosts, because Vercel assigned one
+ * and a second was added later. Both served the same pages with no redirect,
+ * which is one site at two addresses: a search engine has to guess which is
+ * real, and the links already handed out pointed at the one the app's own
+ * canonical tags and sitemap disavow.
+ *
+ * So the assigned host now redirects to the chosen one. CANONICAL_HOST is
+ * taken from the same place lib/site.ts takes siteUrl - Vercel's own
+ * VERCEL_PROJECT_PRODUCTION_URL - so the two can never drift apart, and the
+ * rule disappears by itself on any deployment where that is the only host.
+ *
+ * 308 rather than 302: this is a permanent move, and 308 is the redirect that
+ * keeps the method and body, so a POST is not silently turned into a GET.
+ */
+const CANONICAL_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const LEGACY_HOST = "career-compass-psi-one.vercel.app";
+
 const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  async redirects() {
+    if (!CANONICAL_HOST || CANONICAL_HOST === LEGACY_HOST) return [];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: LEGACY_HOST }],
+        destination: `https://${CANONICAL_HOST}/:path*`,
+        permanent: true,
+      },
+    ];
   },
 };
 
