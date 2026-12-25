@@ -7,7 +7,7 @@ work it describes, so the checkbox and the code can never drift apart.
 **Status key:** `[x]` shipped · `[~]` partly done · `[ ]` not started ·
 `[!]` blocked or needs a decision · `[–]` declined, with the reason
 
-Last updated: 19 December 2026 · 88 commits · 632 TS tests + 46 Python tests + 72 C++ checks · branch `main`
+Last updated: 24 December 2026 · 99 commits · 656 TS tests + 46 Python tests + 72 C++ checks · branch `main`
 
 ---
 
@@ -104,7 +104,7 @@ Last updated: 19 December 2026 · 88 commits · 632 TS tests + 46 Python tests +
 - [x] First sign-in adopts whatever the browser already had
 - [x] Account deletion that cascades to every row
 - [x] Integration tests against Postgres in-process (PGlite), no services
-- [x] **GitHub Actions CI** — typecheck, lint, 632 TS tests, 46 Python tests,
+- [x] **GitHub Actions CI** — typecheck, lint, 656 TS tests, 46 Python tests,
       72 C++ assertions, build, and the link check on main
 - [x] CI badge in the README (two green runs)
 - [x] **Tombstones, so a deletion on one device is not undone by a stale one.**
@@ -270,6 +270,18 @@ Last updated: 19 December 2026 · 88 commits · 632 TS tests + 46 Python tests +
       of the order, the lab lists what you have resting, and each row cancels.
       Fills are reconciled from the trades rather than polled, because a trade
       names its maker and a depth level does not.
+- [x] **A note link written as internal can no longer leave the site.**
+      `safeHref` decided the relative case by counting slashes, and a
+      backslash is not a slash to that check while it is to the URL standard,
+      so `/\evil.com` resolved to `https://evil.com/`. It now resolves the
+      destination and confirms the origin did not change, so the guard and the
+      browser use the same parser.
+- [x] **One bad reason no longer takes out the internships board.** Every
+      listing field was validated and the reasons map was a cast; its values
+      render as a JSX child, and a non-string child is a thrown error, not a
+      warning.
+- [x] **The sync read is rate limited too.** POST was, GET was not, against
+      the same database and with no body to pay for.
 - [x] **Clearing progress no longer undoes itself.** `resetAll` recorded no
       deletions, so a signed-in account pushed an empty document, the server
       merged it as a union, and everything came back seconds after "Progress
