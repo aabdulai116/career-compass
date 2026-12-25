@@ -1,21 +1,39 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import { siteUrl } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { Feedback } from "@/components/Feedback";
 import { FirstRun } from "@/components/FirstRun";
 import { Nav } from "@/components/Nav";
 import { SessionBoundary } from "@/components/account/SessionBoundary";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+/**
+ * Geist and Geist Mono were here, which is what create-next-app installs.
+ * They are good faces and they are also the single most recognisable thing
+ * about a Next.js project, which is the opposite of what a tool with its own
+ * name wants.
+ *
+ * Fraunces carries the headings: a serif with real character, and the one
+ * decision that stops this reading as another dashboard. Inter Tight sets
+ * body text a little narrower than Inter, which suits a UI this dense.
+ */
+const display = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  display: "swap",
+  axes: ["SOFT", "WONK", "opsz"],
+});
+
+const body = Inter_Tight({
+  variable: "--font-body",
   subsets: ["latin"],
   display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const mono = JetBrains_Mono({
+  variable: "--font-mono-code",
   subsets: ["latin"],
   display: "swap",
 });
@@ -67,9 +85,20 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="h-full">
+    // suppressHydrationWarning because the inline script below sets
+    // data-theme before React runs, so the server's html element and the
+    // client's legitimately differ on that one attribute.
+    <html lang="en" className="h-full" suppressHydrationWarning>
+      <head>
+        {/*
+          Before the body paints, so the stored theme is the first thing
+          drawn rather than a flash of the wrong one. It has to be inline
+          and blocking for that to be true; see lib/theme.ts.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} flex h-full flex-col antialiased`}
+        className={`${display.variable} ${body.variable} ${mono.variable} flex h-full flex-col antialiased`}
       >
         <SessionBoundary>
           <Nav />

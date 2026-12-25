@@ -19,7 +19,8 @@
     "db:verify": "tsx scripts/verify-db.ts",
     "db:loadtest": "tsx scripts/loadtest.ts",
     "test:engine": "make -C engine test",
-    "build:engine": "make -C engine wasm"
+    "build:engine": "make -C engine wasm",
+    "check:contrast": "node scripts/check-contrast.mjs"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",

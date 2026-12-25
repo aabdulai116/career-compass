@@ -15,6 +15,7 @@ import { useHydrateProgress } from "@/store/useHydrateProgress";
 import { countdownTo } from "@/lib/dashboard";
 import { isValidDayKey } from "@/lib/dates";
 import { progressSize } from "@/lib/sync";
+import { ThemePicker } from "@/components/settings/ThemePicker";
 
 type Notice = { tone: "ok" | "error"; message: string } | null;
 
@@ -115,6 +116,8 @@ export function SettingsPanel() {
           data or move machines.
         </p>
       </div>
+
+      <ThemePicker />
 
       {notice && (
         <p
