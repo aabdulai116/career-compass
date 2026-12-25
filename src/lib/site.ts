@@ -17,6 +17,23 @@ export const siteUrl =
     : "http://localhost:3100");
 
 /**
+ * Google Search Console's ownership token, when one is set.
+ *
+ * Search Console will not accept a sitemap for a site you have not proved you
+ * own, and on a vercel.app subdomain the file and meta-tag methods are the
+ * only ones available - there is no DNS to add a record to, because the
+ * domain belongs to Vercel. The meta tag is the one that survives a redeploy
+ * without anybody remembering to copy a file.
+ *
+ * Kept out of the source because it is per-property, not per-codebase: a
+ * fork or a preview deployment should not be claiming this site's identity.
+ * Unset, the tag is simply absent, which is the correct state before anyone
+ * has verified anything.
+ */
+export const googleSiteVerification =
+  process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined;
+
+/**
  * The pages worth indexing, with how often each actually changes.
  *
  * /account and /settings are left out on purpose: both are entirely about

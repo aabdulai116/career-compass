@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Fraunces, Inter_Tight, JetBrains_Mono } from "next/font/google";
-import { siteUrl } from "@/lib/site";
+import { googleSiteVerification, siteUrl } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { Feedback } from "@/components/Feedback";
 import { FirstRun } from "@/components/FirstRun";
@@ -74,11 +74,27 @@ export const metadata: Metadata = {
     title: "Get technically ready for internship recruiting",
     description,
   },
+  // Absent until the token is set, rather than an empty tag claiming nothing.
+  verification: googleSiteVerification
+    ? { google: googleSiteVerification }
+    : undefined,
 };
 
+/**
+ * themeColor is per scheme now that there are three themes: one fixed dark
+ * value painted the browser chrome dark behind a light page.
+ *
+ * colorScheme says which schemes the page actually supports, and it was left
+ * at "dark" when the themes landed - which told the browser to render form
+ * controls, scrollbars and the like dark even while the light theme was on.
+ * "light dark" is what is true.
+ */
 export const viewport: Viewport = {
-  themeColor: "#1c1917",
-  colorScheme: "dark",
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf8f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1917" },
+  ],
 };
 
 export default function RootLayout({
