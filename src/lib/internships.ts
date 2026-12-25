@@ -71,10 +71,24 @@ export const parseFeed = (
     return { ok: false, error: "The internships file has no listings array." };
   }
 
-  const reasons =
-    typeof value.reasons === "object" && value.reasons !== null
-      ? (value.reasons as Record<string, string>)
-      : {};
+  // Every listing field above is checked and a bad one drops the record.
+  // This map was the exception: a cast, on nothing more than "it is an
+  // object and not null" - which an array also satisfies. Its values are
+  // rendered straight into JSX as the authorisation note, and a non-string
+  // child is not a React warning but a thrown error, so one bad value in a
+  // file a few hundred strangers can edit took out the whole board rather
+  // than one row. Values that are not strings are dropped, like anything
+  // else that arrives in the wrong shape.
+  const reasons: Record<string, string> = {};
+  if (
+    typeof value.reasons === "object" &&
+    value.reasons !== null &&
+    !Array.isArray(value.reasons)
+  ) {
+    for (const [key, reason] of Object.entries(value.reasons)) {
+      if (typeof reason === "string") reasons[key] = reason;
+    }
+  }
 
   const listings: Internship[] = [];
   value.listings.forEach((entry: unknown) => {

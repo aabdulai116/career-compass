@@ -509,3 +509,47 @@ describe("presentation", () => {
     expect(cats).toEqual(["Quant", "Software"]);
   });
 });
+
+describe("parseFeed and the reasons map", () => {
+  const feedWith = (reasons: unknown): unknown => ({
+    version: 1,
+    listings: [],
+    reasons,
+  });
+
+  const reasonsOf = (raw: unknown): Record<string, string> => {
+    const result = parseFeed(raw);
+    if (!result.ok) throw new Error(result.error);
+    return result.feed.reasons;
+  };
+
+  it("keeps string values", () => {
+    expect(reasonsOf(feedWith({ citizen: "US citizens only" }))).toEqual({
+      citizen: "US citizens only",
+    });
+  });
+
+  it.each([
+    ["an object", { citizen: { note: "nested" } }],
+    ["an array", { citizen: ["a", "b"] }],
+    ["a number", { citizen: 42 }],
+    ["null", { citizen: null }],
+  ])("drops a value that is %s, which React cannot render", (_label, bad) => {
+    expect(reasonsOf(feedWith(bad))).toEqual({});
+  });
+
+  it("keeps the good entries alongside a bad one", () => {
+    expect(
+      reasonsOf(feedWith({ ok: "fine", bad: { nested: true } })),
+    ).toEqual({ ok: "fine" });
+  });
+
+  it("treats an array of reasons as no reasons", () => {
+    // typeof [] === "object" and [] !== null, so the old cast accepted this.
+    expect(reasonsOf(feedWith(["US citizens only"]))).toEqual({});
+  });
+
+  it("still tolerates the field being absent", () => {
+    expect(reasonsOf({ version: 1, listings: [] })).toEqual({});
+  });
+});
