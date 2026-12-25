@@ -96,6 +96,10 @@ export function SettingsPanel() {
     }
   };
 
+  // Everything the reset will delete, not just the two collections this used
+  // to name. Read when the confirmation is shown, so it is current.
+  const resetTotal = progressSize(exportState()).total;
+
   const handleReset = (): void => {
     resetAll();
     setConfirmingReset(false);
@@ -225,9 +229,15 @@ export function SettingsPanel() {
         </p>
         {confirmingReset ? (
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {/* This counted skills and day logs: two of the eight
+                collections it deletes. Someone with 180 solved problems and
+                40 applications was asked to confirm deleting "12 skills and
+                30 logged days". The number in a destructive confirmation is
+                the whole point of showing one. */}
             <span className="text-sm text-[#e66767]">
-              Delete {tracked} skills and {Object.keys(dayLogs).length} logged
-              days? This cannot be undone.
+              Delete all {resetTotal}{" "}
+              {resetTotal === 1 ? "record" : "records"}? This cannot be undone,
+              and if you are signed in it clears your account too.
             </span>
             <span className="flex-1" />
             <button
