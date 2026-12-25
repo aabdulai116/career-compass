@@ -270,6 +270,18 @@ Last updated: 19 December 2026 · 88 commits · 632 TS tests + 46 Python tests +
       of the order, the lab lists what you have resting, and each row cancels.
       Fills are reconciled from the trades rather than polled, because a trade
       names its maker and a depth level does not.
+- [x] **Clearing progress no longer undoes itself.** `resetAll` recorded no
+      deletions, so a signed-in account pushed an empty document, the server
+      merged it as a union, and everything came back seconds after "Progress
+      cleared." It now leaves a tombstone per record.
+- [x] **A dead Python worker no longer leaves Run spinning.** `worker.onerror`
+      reported the failure and neither failed the pending run — which sat on
+      the 180-second boot budget — nor dropped the dead worker, so the next run
+      posted into it and hung the same way.
+- [x] **Export and import say what they actually did.** Export claimed it had
+      saved only the tracked skills when the file is the whole document;
+      import, which is a wholesale replace, named the file and never mentioned
+      that it had just wiped what was here.
 - [x] **One list of the document's collections, so the drift stops.** Three
       bugs this week had the same cause: a collection was added to the document
       and not to one of the places that enumerate it. Writing the list out by

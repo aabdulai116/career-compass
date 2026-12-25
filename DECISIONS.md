@@ -930,7 +930,12 @@ the merge should not fight them. Ties go to the deletion — an edit and a delet
 in the same millisecond is not a real scenario, and keeping the delete is the
 safer way to be wrong about it.
 
-**`resetAll` does not emit tombstones.** It replaces the document through
-`SKIP_STAMP`, so a reset is still local-then-upload rather than a deletion per
-record. Making a reset propagate as thousands of tombstones is a different
-feature with a different risk, and it is not this one.
+**`resetAll` emits a tombstone per record** — changed 24 Dec 2026. It was left
+out when tombstones landed, on the grounds that propagating a reset was "a
+different feature with a different risk". That was wrong in one specific way:
+because `resetAll` replaces the document through `SKIP_STAMP`, the middleware
+saw a replacement rather than a set of removals and recorded nothing, so on a
+signed-in account the next sync pushed an empty document, the server merged it
+as a union, and everything came back a few seconds after "Progress cleared."
+The button undid itself. Day logs and custom resources are still excluded, for
+the same reason they cannot be tombstoned at all.
