@@ -32,6 +32,7 @@ const { DEFAULT_RECRUITING_DATE, initialState, useProgress } = await import(
   "@/store/progress"
 );
 const { snapshot } = await import("@/store/useSync");
+const { isEmptyProgress } = await import("@/lib/sync");
 type ProgressState = import("@/lib/types").ProgressState;
 
 describe("the progress store", () => {
@@ -192,5 +193,43 @@ describe("the change detector sees every field", () => {
       deletions: { "problems:two-sum": "2026-12-18T00:00:00.000Z" },
     };
     expect(snapshot(after)).not.toBe(snapshot(initialState));
+  });
+});
+
+describe("clearing everything tells the server it was cleared", () => {
+  it("leaves a tombstone for every record it removed", () => {
+    const store = useProgress.getState();
+    store.setStatus("probability", "done");
+    store.setProblemStatus("two-sum", "solved");
+
+    useProgress.getState().resetAll();
+    const after = useProgress.getState();
+
+    expect(after.skills).toEqual({});
+    expect(after.problems).toEqual({});
+    // Without these the next sync pushes an empty document, the server merges
+    // it as a union with what it still has, and everything comes back.
+    expect(Object.keys(after.deletions).sort()).toEqual([
+      "problems:two-sum",
+      "skills:probability",
+    ]);
+  });
+
+  it("does not look like an empty document afterwards", () => {
+    const store = useProgress.getState();
+    store.setStatus("probability", "done");
+    useProgress.getState().resetAll();
+    expect(isEmptyProgress(useProgress.getState().exportState())).toBe(false);
+  });
+
+  it("adds no new tombstones when there was nothing left to clear", () => {
+    // The ones already there have to survive - a tombstone is kept until
+    // every device has seen it - so this is about not inventing more.
+    useProgress.getState().resetAll();
+    const afterFirst = Object.keys(useProgress.getState().deletions).length;
+    useProgress.getState().resetAll();
+    expect(Object.keys(useProgress.getState().deletions)).toHaveLength(
+      afterFirst,
+    );
   });
 });

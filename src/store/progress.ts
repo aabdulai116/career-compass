@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { SKIP_STAMP, stamp } from "@/store/stamp";
 import { dayKey } from "@/lib/dates";
 import {
+  tombstoneEverything,
   DEFAULT_RECRUITING_DATE,
   initialState,
   parseProgressState,
@@ -567,8 +568,20 @@ export const useProgress = create<ProgressStore>()(
         };
       },
 
+      /**
+       * Clearing has to say that things were deleted, not merely stop
+       * mentioning them. It replaces the document through SKIP_STAMP, so the
+       * stamping middleware sees a wholesale replacement rather than a set of
+       * removals and records nothing - which meant that on a signed-in
+       * account the next sync pushed an empty document, the server merged it
+       * as a union with what it still had, and every record came back.
+       */
       resetAll: () =>
-        set({ ...initialState, [SKIP_STAMP]: true } as Partial<ProgressStore>),
+        set((state) => ({
+          ...initialState,
+          deletions: tombstoneEverything(state, new Date().toISOString()),
+          [SKIP_STAMP]: true,
+        }) as Partial<ProgressStore>),
 
     })),
     {

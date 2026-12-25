@@ -362,6 +362,32 @@ const DELETABLE = new Set([
   "opportunities",
 ]);
 
+/**
+ * A tombstone for every record currently in the document, as of `at`.
+ *
+ * This is what "clear everything" has to leave behind. Clearing replaced the
+ * whole document and recorded no deletions, so on a signed-in account the next
+ * sync pushed an empty document, the server merged it with what it still had -
+ * and a merge without tombstones is a union, so everything came straight back.
+ * "Progress cleared." followed a few seconds later by all of it reappearing.
+ */
+export const tombstoneEverything = (
+  state: ProgressState,
+  at: string,
+): Record<string, string> => {
+  const deletions: Record<string, string> = { ...state.deletions };
+  for (const { key } of COLLECTIONS) {
+    // Day logs and custom resources cannot be tombstoned - one is a counter
+    // merged by taking the larger side, the other is append-only - so the
+    // validator would drop these, and writing them would be a lie.
+    if (!DELETABLE.has(key)) continue;
+    for (const id of Object.keys(state[key])) {
+      deletions[`${key}:${id}`] = at;
+    }
+  }
+  return deletions;
+};
+
 export const isDeletionKey = (key: string): boolean => {
   const at = key.indexOf(":");
   return at > 0 && at < key.length - 1 && DELETABLE.has(key.slice(0, at));
