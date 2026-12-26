@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import {
   AlertTriangle,
   Check,
@@ -11,17 +11,13 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
-import Link from "next/link";
 import { progressSize } from "@/lib/sync";
 import { ProfileCard } from "@/components/account/ProfileCard";
+import { SignInPanel } from "@/components/account/SignInPanel";
 import { useProgress } from "@/store/progress";
 import { useHydrateProgress } from "@/store/useHydrateProgress";
 import { useSync } from "@/store/useSync";
 
-const PROVIDER_LABEL: Record<string, string> = {
-  google: "Continue with Google",
-  "microsoft-entra-id": "Continue with Microsoft",
-};
 
 export function AccountPanel({ providers }: { providers: string[] }) {
   const { data: session, status } = useSession();
@@ -66,6 +62,17 @@ export function AccountPanel({ providers }: { providers: string[] }) {
     }
   };
 
+  // Signed out, this page is a sign-in page and nothing else, so it gets its
+  // own narrow centred layout rather than the two-column header the profile
+  // uses. A session beats "no providers": if a provider's credentials are
+  // ever rotated away, the people already signed in must keep their sync
+  // controls and their delete button.
+  if (!signedIn) {
+    return (
+      <SignInPanel providers={providers} records={size?.total ?? null} />
+    );
+  }
+
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-5 py-6">
       <header>
@@ -73,12 +80,11 @@ export function AccountPanel({ providers }: { providers: string[] }) {
           Account
         </p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight">
-          {signedIn ? "Your profile" : "Keep your progress"}
+          Your profile
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Everything works signed out — your progress lives in this browser.
-          Signing in moves it somewhere that survives a cleared cache, a new
-          laptop, or your phone.
+          Your progress is on this account now, so it follows you to a new
+          laptop or your phone.
         </p>
       </header>
 
@@ -86,9 +92,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
           provider's credentials are ever rotated or removed, the people
           already signed in must keep their sync controls and their delete
           button rather than being told accounts do not exist. */}
-      {signedIn ? (
-        <>
-          <ProfileCard />
+      <ProfileCard />
 
           <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -198,58 +202,6 @@ export function AccountPanel({ providers }: { providers: string[] }) {
               </p>
             )}
           </section>
-        </>
-      ) : providers.length === 0 ? (
-        <section className="rounded-xl border border-[var(--warning)] bg-[var(--surface)] p-5">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
-            Accounts are not switched on
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
-            No sign-in provider is configured, so this deployment is
-            browser-only. That is a working mode, not a broken one — nothing
-            else on the site needs an account. See{" "}
-            <code className="font-mono">docs/SETUP.md</code> for how to turn
-            accounts on.
-          </p>
-        </section>
-      ) : (
-        <>
-          <section className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            {providers.map((provider) => (
-              <button
-                key={provider}
-                type="button"
-                onClick={() => void signIn(provider, { callbackUrl: "/account" })}
-                className="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)]"
-              >
-                {PROVIDER_LABEL[provider] ?? `Continue with ${provider}`}
-              </button>
-            ))}
-            <p className="pt-1 text-xs text-[var(--muted)]">
-              No passwords. Signing in uses an account you already have, so
-              there is nothing here for anyone to steal.{" "}
-              <Link href="/privacy" className="text-[var(--accent)] hover:underline">
-                What gets stored
-              </Link>
-              .
-            </p>
-          </section>
-
-          {size !== null && size.total > 0 && (
-            <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-              <h2 className="text-sm font-semibold">
-                This browser already has {size.total} records
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-                They are not lost when you sign in. The first sync sends what is
-                here and merges it with the account, so work done before making
-                one is kept.
-              </p>
-            </section>
-          )}
-        </>
-      )}
     </div>
   );
 }
