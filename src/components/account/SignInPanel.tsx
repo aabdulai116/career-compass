@@ -75,6 +75,23 @@ export function SignInPanel({
       ) : (
         <>
           <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            {/* The email field leads when it exists, because typing an
+                address is what people reach for on a sign-in page and a
+                provider button is the shortcut past it. With no mail server
+                configured there is nothing to lead with, so the provider
+                buttons stay primary rather than leaving an empty card. */}
+            {email && <EmailSignInForm />}
+
+            {email && oauth.length > 0 && (
+              <div className="flex items-center gap-3 py-0.5">
+                <span className="h-px flex-1 bg-[var(--border)]" />
+                <span className="text-[11px] tracking-wide text-[var(--muted)] uppercase">
+                  or
+                </span>
+                <span className="h-px flex-1 bg-[var(--border)]" />
+              </div>
+            )}
+
             {oauth.map((provider) => (
               <button
                 key={provider}
@@ -82,26 +99,15 @@ export function SignInPanel({
                 onClick={() =>
                   void signIn(provider, { callbackUrl: "/account" })
                 }
-                className="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)] transition-opacity hover:opacity-90"
+                className={
+                  email
+                    ? "w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-[var(--border)]"
+                    : "w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)] transition-opacity hover:opacity-90"
+                }
               >
                 {PROVIDER_LABEL[provider] ?? `Continue with ${provider}`}
               </button>
             ))}
-
-            {email && (
-              <>
-                {oauth.length > 0 && (
-                  <div className="flex items-center gap-3 py-0.5">
-                    <span className="h-px flex-1 bg-[var(--border)]" />
-                    <span className="text-[11px] tracking-wide text-[var(--muted)] uppercase">
-                      or
-                    </span>
-                    <span className="h-px flex-1 bg-[var(--border)]" />
-                  </div>
-                )}
-                <EmailSignInForm />
-              </>
-            )}
 
             {/* Where a password field would be. People arrive expecting one,
                 so the absence is explained rather than left as a gap. */}
