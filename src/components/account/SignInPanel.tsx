@@ -4,6 +4,10 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { AlertTriangle, Compass, ShieldCheck } from "lucide-react";
 import type { JSX } from "react";
+import {
+  EMAIL_PROVIDER,
+  EmailSignInForm,
+} from "@/components/account/EmailSignInForm";
 
 const PROVIDER_LABEL: Record<string, string> = {
   google: "Continue with Google",
@@ -14,10 +18,11 @@ const PROVIDER_LABEL: Record<string, string> = {
  * The sign-in page, in the shape people expect one: a narrow card in the
  * middle of the page, the product's name above it, the ways in below.
  *
- * There is deliberately no email and password pair. Nothing here checks a
- * password, so a box asking for one would be a lie that costs a stranger a
+ * There is an email box but deliberately no password one. Nothing here checks
+ * a password, so a box asking for one would be a lie that costs a stranger a
  * real attempt and their real password before it fails - worse than not
- * offering it. See the note in auth.ts for why the app has none.
+ * offering it. The email route proves the same thing a password does, badly:
+ * that you can read the inbox you claimed. See the note in auth.ts.
  */
 export function SignInPanel({
   providers,
@@ -26,6 +31,12 @@ export function SignInPanel({
   providers: string[];
   records: number | null;
 }): JSX.Element {
+  // The email provider is a form, not a button, so it is drawn separately
+  // from the one-click providers rather than appearing as "Continue with
+  // nodemailer".
+  const oauth = providers.filter((provider) => provider !== EMAIL_PROVIDER);
+  const email = providers.includes(EMAIL_PROVIDER);
+
   return (
     <div className="mx-auto flex min-h-full max-w-sm flex-col justify-center px-5 py-10">
       <div className="mb-6 text-center">
@@ -47,7 +58,10 @@ export function SignInPanel({
       {providers.length === 0 ? (
         <section className="rounded-xl border border-[var(--warning)] bg-[var(--surface)] p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <AlertTriangle className="size-4 text-[var(--warning)]" aria-hidden />
+            <AlertTriangle
+              className="size-4 text-[var(--warning)]"
+              aria-hidden
+            />
             Accounts are not switched on
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[var(--muted)]">
@@ -61,16 +75,33 @@ export function SignInPanel({
       ) : (
         <>
           <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            {providers.map((provider) => (
+            {oauth.map((provider) => (
               <button
                 key={provider}
                 type="button"
-                onClick={() => void signIn(provider, { callbackUrl: "/account" })}
+                onClick={() =>
+                  void signIn(provider, { callbackUrl: "/account" })
+                }
                 className="w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)] transition-opacity hover:opacity-90"
               >
                 {PROVIDER_LABEL[provider] ?? `Continue with ${provider}`}
               </button>
             ))}
+
+            {email && (
+              <>
+                {oauth.length > 0 && (
+                  <div className="flex items-center gap-3 py-0.5">
+                    <span className="h-px flex-1 bg-[var(--border)]" />
+                    <span className="text-[11px] tracking-wide text-[var(--muted)] uppercase">
+                      or
+                    </span>
+                    <span className="h-px flex-1 bg-[var(--border)]" />
+                  </div>
+                )}
+                <EmailSignInForm />
+              </>
+            )}
 
             {/* Where a password field would be. People arrive expecting one,
                 so the absence is explained rather than left as a gap. */}
@@ -80,9 +111,10 @@ export function SignInPanel({
                 aria-hidden
               />
               <span>
-                There is no password to create or forget. Signing in uses an
-                account you already have, so this site never holds one for
-                anyone to steal.
+                There is no password to create or forget. You sign in with an
+                account you already have
+                {email ? ", or with a link sent to your email" : ""}, so this
+                site never holds a password for anyone to steal.
               </span>
             </p>
           </div>

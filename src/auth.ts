@@ -2,11 +2,13 @@ import NextAuth, { type NextAuthConfig } from "next-auth";
 import type { Provider } from "next-auth/providers";
 import Google from "next-auth/providers/google";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
+import Nodemailer from "next-auth/providers/nodemailer";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { getDb, schema } from "@/db";
+import { sendMagicLink } from "@/server/magic-link";
 
 /**
- * Sign-in with Google or Microsoft, and nothing else.
+ * Sign-in with Google, Microsoft, or a link sent to an email address.
  *
  * No passwords, by choice. A student project that stores password hashes is a
  * student project that will one day leak them; delegating to two identity
@@ -55,6 +57,36 @@ const providers = (): Provider[] => {
         // lets both university accounts and personal Outlook addresses in.
         // Only set this to pin the app to a single university's tenant.
         issuer: env("AUTH_MICROSOFT_ENTRA_ID_ISSUER"),
+      }),
+    );
+  }
+
+  /**
+   * A one-time link, for anyone whose email is not a Google or Microsoft
+   * account. It stores no password either: the proof is that the person can
+   * read the inbox they claimed.
+   *
+   * SMTP rather than a mail API, so it works with an ordinary mailbox and no
+   * domain of its own. Gmail wants an app password here, not the account
+   * password - see docs/SETUP.md.
+   *
+   * It needs the database: the adapter is where the one-time token lives, so
+   * without one there is nothing to check the link against.
+   */
+  const mailHost = env("AUTH_EMAIL_HOST");
+  const mailUser = env("AUTH_EMAIL_USER");
+  const mailPassword = env("AUTH_EMAIL_PASSWORD");
+  if (mailUser && mailPassword && getDb() !== null) {
+    list.push(
+      Nodemailer({
+        server: {
+          host: mailHost ?? "smtp.gmail.com",
+          port: Number(env("AUTH_EMAIL_PORT") ?? 465),
+          secure: (env("AUTH_EMAIL_PORT") ?? "465") === "465",
+          auth: { user: mailUser, pass: mailPassword },
+        },
+        from: env("AUTH_EMAIL_FROM") ?? mailUser,
+        sendVerificationRequest: sendMagicLink,
       }),
     );
   }

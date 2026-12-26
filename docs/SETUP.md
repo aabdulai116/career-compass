@@ -109,7 +109,43 @@ issuer blank so it uses the `/common/` endpoint, which admits both
 organisational and personal accounts. Redirect URI:
 `https://YOUR-DOMAIN/api/auth/callback/microsoft-entra-id`
 
-## 5. Deploy
+## 5. Sign in by email, with no domain of your own
+
+For anyone whose email is neither a Google nor a Microsoft account. They type
+an address, get a one-time link, and clicking it signs them in. No password is
+stored, and no reset flow has to exist.
+
+It sends over plain SMTP, so an ordinary mailbox will do — which matters,
+because the mail APIs (Resend, Postmark, SendGrid) all refuse to deliver to
+anyone but you until you have verified a domain you own. Gmail will send to
+anybody, free, at up to roughly 500 messages a day.
+
+1. Switch on 2-Step Verification at
+   [myaccount.google.com/security](https://myaccount.google.com/security).
+   App passwords do not exist without it.
+2. Generate one at
+   [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+   You get sixteen characters. They are shown once.
+3. Set `AUTH_EMAIL_USER` to the Gmail address and `AUTH_EMAIL_PASSWORD` to
+   those sixteen characters — never the account password. Treat it like a
+   password: it is one, scoped to sending mail.
+4. `AUTH_EMAIL_HOST`, `AUTH_EMAIL_PORT` and `AUTH_EMAIL_FROM` are optional and
+   default to Gmail's SMTP, sending from `AUTH_EMAIL_USER`.
+
+It needs `DATABASE_URL` too: the one-time token lives in the database, so
+without one there is nothing to check the link against. With no mail variables
+set, the email box simply does not appear.
+
+Recipients see the mail coming from your own address. To send from something
+like `hello@yourdomain`, buy a domain, verify it with a mail API and set
+`AUTH_EMAIL_*` to that provider's SMTP instead — nothing in the code changes.
+
+Sending is capped at five links an hour per address. The endpoint takes an
+arbitrary address from a stranger, so without a cap one script could use the
+app to mail somebody else hundreds of times, and the mailbox suspended for it
+would be yours.
+
+## 6. Deploy
 
 ```bash
 npx vercel
