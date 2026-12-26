@@ -8,12 +8,12 @@ import {
   Cloud,
   CloudOff,
   Loader2,
-  LogOut,
   RefreshCw,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { progressSize } from "@/lib/sync";
+import { ProfileCard } from "@/components/account/ProfileCard";
 import { useProgress } from "@/store/progress";
 import { useHydrateProgress } from "@/store/useHydrateProgress";
 import { useSync } from "@/store/useSync";
@@ -73,7 +73,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
           Account
         </p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight">
-          {signedIn ? "Your account" : "Keep your progress"}
+          {signedIn ? "Your profile" : "Keep your progress"}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Everything works signed out — your progress lives in this browser.
@@ -88,26 +88,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
           button rather than being told accounts do not exist. */}
       {signedIn ? (
         <>
-          <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">
-                  {session?.user?.name ?? "Signed in"}
-                </p>
-                <p className="truncate text-xs text-[var(--muted)]">
-                  {session?.user?.email}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void signOut({ callbackUrl: "/" })}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--foreground)]"
-              >
-                <LogOut className="size-3.5" aria-hidden />
-                Sign out
-              </button>
-            </div>
-          </section>
+          <ProfileCard />
 
           <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">

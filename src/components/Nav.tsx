@@ -11,11 +11,10 @@ import {
   GitBranch,
   GraduationCap,
   LayoutGrid,
-  Settings,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import type { JSX } from "react";
+import { AccountMenu } from "@/components/AccountMenu";
 import { ThemeMenu } from "@/components/ThemeMenu";
 
 interface Destination {
@@ -36,16 +35,6 @@ const primary: Destination[] = [
   { href: "/orderbook", label: "Order book", icon: CandlestickChart },
 ];
 
-/**
- * The pages about the app rather than the work. They are pinned to the right
- * instead of joining the scroll: a setting you have to scroll sideways to
- * discover is one you do not find, which is how the theme switcher went
- * unnoticed in the first place.
- */
-const utility: Destination[] = [
-  { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/account", label: "Account", icon: UserRound },
-];
 
 const itemClass = (active: boolean): string =>
   `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors lg:px-3 ${
@@ -94,13 +83,15 @@ export function Nav(): JSX.Element {
         {primary.map(item)}
       </nav>
 
-      <nav
-        aria-label="Account and settings"
-        className="flex shrink-0 items-center gap-1"
-      >
-        {utility.map(item)}
+      {/* Settings and Account used to sit at the end of the same strip as the
+          eight working pages, which made them the first things to fall off a
+          narrow window. They are about you rather than about the work, so
+          they live behind the avatar now - the shape every other site uses -
+          and the strip is shorter for it. */}
+      <div className="flex shrink-0 items-center gap-1.5">
         <ThemeMenu />
-      </nav>
+        <AccountMenu />
+      </div>
     </header>
   );
 }

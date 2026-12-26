@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, Monitor, Moon, Stars, Sun } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type JSX } from "react";
+import { useCallback, useRef, useState, type JSX } from "react";
+import { useMenuDismiss } from "@/components/useMenuDismiss";
 import {
   PREFERENCES,
   THEME_LABEL,
@@ -28,22 +29,7 @@ export function ThemeMenu(): JSX.Element {
   const root = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => setOpen(false), []);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent): void => {
-      if (!root.current?.contains(event.target as Node)) close();
-    };
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") close();
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, close]);
+  useMenuDismiss(open, root, close);
 
   // Before hydration there is no stored answer to show, so the trigger wears
   // the neutral icon rather than guessing and correcting itself a frame later.
