@@ -36,6 +36,16 @@ export const users = pgTable("user", {
   email: text("email").unique(),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
+  /**
+   * Null for everyone who signs in with Google, Microsoft or a link, which
+   * is most people. Set only once somebody chooses a password, so its
+   * absence is what tells the sign-in route to say "this account uses
+   * Google" rather than "wrong password".
+   *
+   * An argon2id digest, never the password. The column name says hash so
+   * that nobody reading a query result mistakes it for one.
+   */
+  passwordHash: text("passwordHash"),
   createdAt: timestamp("createdAt", { mode: "date" }).notNull().defaultNow(),
 });
 

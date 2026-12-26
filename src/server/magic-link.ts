@@ -1,5 +1,5 @@
-import { createTransport } from "nodemailer";
 import { getDb } from "@/db";
+import { sendMail } from "@/server/mailer";
 import { rateLimitShared } from "@/server/rate-limit";
 
 /**
@@ -17,12 +17,6 @@ const LINK_HOURS = 24;
 interface Params {
   identifier: string;
   url: string;
-  /**
-   * Auth.js types `server` as optional, because its config allows a plain
-   * connection string. We always pass an object, so this narrows it back
-   * rather than making every caller check.
-   */
-  provider: { server?: unknown; from?: string };
 }
 
 const escapeHtml = (value: string): string =>
@@ -78,7 +72,6 @@ const html = (url: string): string => {
 export const sendMagicLink = async ({
   identifier,
   url,
-  provider,
 }: Params): Promise<void> => {
   const db = getDb();
   if (db !== null) {
@@ -94,24 +87,12 @@ export const sendMagicLink = async ({
     }
   }
 
-  if (provider.server === undefined) {
-    throw new Error("No mail server is configured.");
-  }
-  const transport = createTransport(provider.server as never);
-  const result = await transport.sendMail({
+  await sendMail({
     to: identifier,
-    from: provider.from,
     subject: "Sign in to CareerCompass",
     text: text(url),
     html: html(url),
   });
-
-  // SMTP can accept the message and still refuse the recipient. Auth.js
-  // would otherwise report a send that never arrives as a success, and the
-  // person would sit waiting for an email nobody posted.
-  if (result.rejected.length > 0) {
-    throw new Error(`The mail server rejected ${result.rejected.join(", ")}.`);
-  }
 };
 
 export const magicLinkEmail = { text, html, LINK_HOURS };

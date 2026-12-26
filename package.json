@@ -26,6 +26,7 @@
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
     "@neondatabase/serverless": "^1.2.1",
+    "@node-rs/argon2": "^2.2.2",
     "@xyflow/react": "^12.8.6",
     "dagre": "^0.8.5",
     "drizzle-orm": "^0.45.4",

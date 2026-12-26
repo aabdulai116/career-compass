@@ -2,27 +2,40 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { AlertTriangle, Compass, ShieldCheck } from "lucide-react";
-import type { JSX } from "react";
+import { AlertTriangle, Compass } from "lucide-react";
+import { useState, type JSX } from "react";
 import {
   EMAIL_PROVIDER,
   EmailSignInForm,
 } from "@/components/account/EmailSignInForm";
+import { PasswordForms, type Mode } from "@/components/account/PasswordForms";
 
 const PROVIDER_LABEL: Record<string, string> = {
   google: "Continue with Google",
   "microsoft-entra-id": "Continue with Microsoft",
 };
 
+const HEADING: Record<Mode, string> = {
+  "sign-in": "Sign in to CareerCompass",
+  "sign-up": "Create your account",
+  forgot: "Forgotten your password?",
+};
+
+const BLURB: Record<Mode, string> = {
+  "sign-in":
+    "To keep your progress somewhere that survives a cleared cache, a new laptop, or your phone.",
+  "sign-up":
+    "Everything works without one. An account is what moves your progress off this browser.",
+  forgot:
+    "Tell us the address on the account and we will send a link to choose a new password.",
+};
+
 /**
- * The sign-in page, in the shape people expect one: a narrow card in the
- * middle of the page, the product's name above it, the ways in below.
+ * The sign-in page.
  *
- * There is an email box but deliberately no password one. Nothing here checks
- * a password, so a box asking for one would be a lie that costs a stranger a
- * real attempt and their real password before it fails - worse than not
- * offering it. The email route proves the same thing a password does, badly:
- * that you can read the inbox you claimed. See the note in auth.ts.
+ * Three ways in, in the order people reach for them: a password, a link to
+ * your inbox, then the provider buttons. They all end at the same account -
+ * one address is one person, however they chose to prove it this time.
  */
 export function SignInPanel({
   providers,
@@ -31,9 +44,8 @@ export function SignInPanel({
   providers: string[];
   records: number | null;
 }): JSX.Element {
-  // The email provider is a form, not a button, so it is drawn separately
-  // from the one-click providers rather than appearing as "Continue with
-  // nodemailer".
+  const [mode, setMode] = useState<Mode>("sign-in");
+
   const oauth = providers.filter((provider) => provider !== EMAIL_PROVIDER);
   const email = providers.includes(EMAIL_PROVIDER);
 
@@ -47,11 +59,10 @@ export function SignInPanel({
           <Compass className="size-5 text-[var(--accent)]" />
         </div>
         <h1 className="text-lg font-semibold tracking-tight">
-          Sign in to CareerCompass
+          {HEADING[mode]}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">
-          To keep your progress somewhere that survives a cleared cache, a new
-          laptop, or your phone.
+          {BLURB[mode]}
         </p>
       </div>
 
@@ -75,54 +86,36 @@ export function SignInPanel({
       ) : (
         <>
           <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            {/* The email field leads when it exists, because typing an
-                address is what people reach for on a sign-in page and a
-                provider button is the shortcut past it. With no mail server
-                configured there is nothing to lead with, so the provider
-                buttons stay primary rather than leaving an empty card. */}
-            {email && <EmailSignInForm />}
+            <PasswordForms mode={mode} onMode={setMode} />
 
-            {email && oauth.length > 0 && (
-              <div className="flex items-center gap-3 py-0.5">
-                <span className="h-px flex-1 bg-[var(--border)]" />
-                <span className="text-[11px] tracking-wide text-[var(--muted)] uppercase">
-                  or
-                </span>
-                <span className="h-px flex-1 bg-[var(--border)]" />
-              </div>
+            {/* The other ways in are for signing in, not for the middle of
+                choosing a password or asking for a reset. */}
+            {mode === "sign-in" && (email || oauth.length > 0) && (
+              <>
+                <div className="flex items-center gap-3 py-0.5">
+                  <span className="h-px flex-1 bg-[var(--border)]" />
+                  <span className="text-[11px] tracking-wide text-[var(--muted)] uppercase">
+                    or
+                  </span>
+                  <span className="h-px flex-1 bg-[var(--border)]" />
+                </div>
+
+                {email && <EmailSignInForm />}
+
+                {oauth.map((provider) => (
+                  <button
+                    key={provider}
+                    type="button"
+                    onClick={() =>
+                      void signIn(provider, { callbackUrl: "/account" })
+                    }
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-[var(--border)]"
+                  >
+                    {PROVIDER_LABEL[provider] ?? `Continue with ${provider}`}
+                  </button>
+                ))}
+              </>
             )}
-
-            {oauth.map((provider) => (
-              <button
-                key={provider}
-                type="button"
-                onClick={() =>
-                  void signIn(provider, { callbackUrl: "/account" })
-                }
-                className={
-                  email
-                    ? "w-full rounded-lg border border-[var(--border)] bg-[var(--surface-raised)] px-4 py-2.5 text-sm font-medium transition-colors hover:bg-[var(--border)]"
-                    : "w-full rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[var(--on-accent)] transition-opacity hover:opacity-90"
-                }
-              >
-                {PROVIDER_LABEL[provider] ?? `Continue with ${provider}`}
-              </button>
-            ))}
-
-            {/* Where a password field would be. People arrive expecting one,
-                so the absence is explained rather than left as a gap. */}
-            <p className="flex items-start gap-2 pt-1.5 text-xs leading-relaxed text-[var(--muted)]">
-              <ShieldCheck
-                className="mt-0.5 size-3.5 shrink-0 text-[var(--positive)]"
-                aria-hidden
-              />
-              <span>
-                There is no password to create or forget. You sign in with an
-                account you already have
-                {email ? ", or with a link sent to your email" : ""}, so this
-                site never holds a password for anyone to steal.
-              </span>
-            </p>
           </div>
 
           <p className="mt-4 text-center text-xs text-[var(--muted)]">

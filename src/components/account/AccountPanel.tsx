@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { progressSize } from "@/lib/sync";
+import { PasswordCard } from "@/components/account/PasswordCard";
 import { ProfileCard } from "@/components/account/ProfileCard";
 import { SignInPanel } from "@/components/account/SignInPanel";
 import { useProgress } from "@/store/progress";
@@ -93,6 +94,7 @@ export function AccountPanel({ providers }: { providers: string[] }) {
           already signed in must keep their sync controls and their delete
           button rather than being told accounts do not exist. */}
       <ProfileCard />
+      <PasswordCard email={session?.user?.email ?? null} />
 
           <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
