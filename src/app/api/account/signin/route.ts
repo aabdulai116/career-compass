@@ -66,6 +66,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: WRONG }, { status: 401 });
   }
 
-  await startSession(user.id);
+  await startSession(user.id, request);
   return NextResponse.json({ ok: true });
 }

@@ -42,3 +42,19 @@ describe("password hashing", () => {
     expect(await verifyPassword(digest, password.trim() + " ")).toBe(false);
   });
 });
+
+describe("timing", () => {
+  it("spends real work on an account that has no password", async () => {
+    // The decoy must actually be hashed. A malformed digest throws at once,
+    // which would leave "no such account" measurably faster than a wrong
+    // password - the exact leak wasteTime exists to close.
+    const { wasteTime } = await import("@/server/password");
+    await wasteTime("warm up the lazy decoy");
+
+    const started = performance.now();
+    await wasteTime("some password");
+    const spent = performance.now() - started;
+
+    expect(spent).toBeGreaterThan(5);
+  });
+});

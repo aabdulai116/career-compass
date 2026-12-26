@@ -113,7 +113,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // Everywhere but here: a password change should end whatever sessions the
   // person was changing it because of.
-  await endOtherSessions(userId, await currentSessionToken());
+  await endOtherSessions(userId, await currentSessionToken(request));
 
   return NextResponse.json({ ok: true, hadPassword: user.passwordHash !== null });
 }

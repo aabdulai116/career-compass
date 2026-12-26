@@ -152,7 +152,7 @@ export async function PUT(request: Request): Promise<NextResponse> {
     .where(eq(schema.users.id, user.id));
 
   await endOtherSessions(user.id, null);
-  await startSession(user.id);
+  await startSession(user.id, request);
 
   return NextResponse.json({ ok: true });
 }

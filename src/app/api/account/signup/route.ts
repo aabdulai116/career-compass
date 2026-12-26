@@ -100,6 +100,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  await startSession(created.id);
+  await startSession(created.id, request);
   return NextResponse.json({ ok: true });
 }

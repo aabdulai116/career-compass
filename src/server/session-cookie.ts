@@ -25,10 +25,30 @@ import { getDb, schema } from "@/db";
 export const sessionCookieName = (secure: boolean): string =>
   secure ? "__Secure-authjs.session-token" : "authjs.session-token";
 
+/**
+ * Whether this request arrived over https, which is what decides the
+ * cookie's name and its Secure flag.
+ *
+ * Auth.js decides this from the site URL, not from NODE_ENV. Keying it off
+ * the environment instead looks right and is wrong in one case that matters:
+ * a production build served over http, which is what `next start` gives you
+ * locally. There the session would be written under the __Secure- name while
+ * Auth.js looked for the plain one - and a browser rejects a __Secure-
+ * cookie over http outright, so sign-in would appear to do nothing at all.
+ */
+const isHttps = (headers: Headers, url: string): boolean => {
+  const forwarded = headers.get("x-forwarded-proto");
+  if (forwarded !== null) return forwarded.split(",")[0]?.trim() === "https";
+  return url.startsWith("https://");
+};
+
 /** Auth.js's own default session length. */
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 
-export const startSession = async (userId: string): Promise<void> => {
+export const startSession = async (
+  userId: string,
+  request: Request,
+): Promise<void> => {
   const db = getDb();
   if (db === null) throw new Error("No database is configured.");
 
@@ -38,8 +58,7 @@ export const startSession = async (userId: string): Promise<void> => {
   await db.insert(schema.sessions).values({ sessionToken, userId, expires });
 
   const jar = await cookies();
-  // Secure cookies need https, which rules them out on a local dev server.
-  const secure = process.env.NODE_ENV === "production";
+  const secure = isHttps(request.headers, request.url);
   jar.set(sessionCookieName(secure), sessionToken, {
     httpOnly: true,
     sameSite: "lax",
@@ -55,9 +74,11 @@ export const startSession = async (userId: string): Promise<void> => {
  * Changing a password ends the others; this is what keeps the person who
  * just changed it signed in on the device they changed it from.
  */
-export const currentSessionToken = async (): Promise<string | null> => {
+export const currentSessionToken = async (
+  request: Request,
+): Promise<string | null> => {
   const jar = await cookies();
-  const secure = process.env.NODE_ENV === "production";
+  const secure = isHttps(request.headers, request.url);
   return jar.get(sessionCookieName(secure))?.value ?? null;
 };
 

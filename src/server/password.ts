@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
 
 /**
@@ -49,15 +50,20 @@ export const verifyPassword = async (
  * does.
  *
  * Without this, "no such user" returns in a millisecond while a real user
- * takes fifty, and anyone with a stopwatch can work out which addresses have
- * accounts. The digest below is of a random string nobody holds.
+ * takes fifty, and anyone with a stopwatch can work out which addresses
+ * have accounts.
+ *
+ * The decoy is hashed once, lazily, from a value nobody holds - not written
+ * out as a literal. A hand-written digest is the trap here: argon2 rejects
+ * a malformed one immediately, so the decoy does no work at all and the
+ * timing gap it was added to close stays wide open while looking closed.
  */
-const DECOY =
-  "$argon2id$v=19$m=19456,t=2,p=1$YWJjZGVmZ2hpamtsbW5vcA$3S1V7bQJ9jk4z0nE2mYfVYQmJ0sPzN5pQ1vXh8RZxLk";
+let decoy: Promise<string> | null = null;
 
 export const wasteTime = async (password: string): Promise<void> => {
+  decoy ??= hash(randomBytes(32).toString("hex"), OPTIONS);
   try {
-    await verify(DECOY, password, OPTIONS);
+    await verify(await decoy, password, OPTIONS);
   } catch {
     // The point is the work, not the answer.
   }
